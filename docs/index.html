@@ -1,914 +1,491 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ledger Service - Double-entry ledger API in Spring Boot</title>
-  <meta name="description" content="A small banking API in Java 21, Spring Boot and PostgreSQL. Row locking, ordered lock acquisition and database-enforced idempotency.">
+  <title>Ledger Service — Double-entry ledger API in Spring Boot</title>
+  <meta name="description" content="A double-entry ledger REST API in Java 21, Spring Boot and PostgreSQL. Row locking, ordered lock acquisition and database-enforced idempotency.">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* ==========================================================================
-       DARK FOREST BANKING THEME (Default Dark Green + Crisp Sage Light Mode)
-       ========================================================================== */
-    :root,
-    [data-theme="dark"] {
-      --bg-page: #060d0a;
-      --bg-band: #09130e;
-      --surface: #0c1913;
-      --surface-elevated: #11231b;
-      --surface-pill: #152b21;
-      --surface-pill-hover: #1c382b;
-      --line: #1b3327;
-      --line-strong: #294d3b;
-      --ink: #ecf5f0;
-      --ink-secondary: #9ab5a6;
-      --ink-muted: #688576;
-      --ink-faint: #465e52;
-      --cta-bg: #34d399;
-      --cta-ink: #04120c;
-      --accent-green: #34d399;
-      --accent-soft: rgba(52, 211, 153, 0.12);
-      --ok: #34d399;
-      --bad: #f87171;
-      --bad-soft: rgba(248, 113, 113, 0.12);
-      --code-bg: #08120d;
-      --header-bg: rgba(6, 13, 10, 0.84);
-      --shadow-soft: 0 14px 40px -8px rgba(0, 0, 0, 0.55);
-      --shadow-card: 0 24px 52px -12px rgba(0, 0, 0, 0.72);
-      --kw: #6ee7b7;
-      --fn: #38bdf8;
-      --str: #a7f3d0;
-      --cm: #5e7a6b;
-      --num: #fbbf24;
-      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      --font-mono: 'Geist Mono', ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    }
-
-    [data-theme="light"] {
-      --bg-page: #f7faf8;
-      --bg-band: #edf3ef;
+    :root {
+      --bg-page: #fcfcfc;
+      --bg-band: #f4f6f4;
       --surface: #ffffff;
-      --surface-elevated: #f1f6f3;
-      --surface-pill: #e5ede8;
-      --surface-pill-hover: #dae5de;
-      --line: #d6e2da;
-      --line-strong: #b8cbc0;
-      --ink: #0b1c14;
-      --ink-secondary: #3d5449;
-      --ink-muted: #637a6e;
-      --ink-faint: #8ba195;
-      --cta-bg: #0d261a;
-      --cta-ink: #f7faf8;
-      --accent-green: #059669;
-      --accent-soft: rgba(5, 150, 105, 0.1);
-      --ok: #059669;
-      --bad: #dc2626;
-      --bad-soft: rgba(220, 38, 38, 0.08);
-      --code-bg: #eff5f1;
-      --header-bg: rgba(247, 250, 248, 0.86);
-      --shadow-soft: 0 12px 34px -8px rgba(11, 28, 20, 0.06), 0 2px 8px rgba(11, 28, 20, 0.03);
-      --shadow-card: 0 22px 48px -12px rgba(11, 28, 20, 0.09), 0 4px 12px rgba(11, 28, 20, 0.04);
-      --kw: #047857;
-      --fn: #0369a1;
-      --str: #065f46;
-      --cm: #6c8577;
-      --num: #b45309;
+      --surface-subtle: #f5f7f5;
+      --surface-pill: #eef1ee;
+      --border: #e3e7e4;
+      --border-strong: #c8d0ca;
+      --ink: #111613;
+      --ink-secondary: #4f5953;
+      --ink-muted: #727d76;
+      --ink-faint: #9aa39d;
+      --accent: #143d29;
+      --accent-ink: #fcfcfc;
+      --code-bg: #f4f6f4;
+      --ok: #15803d;
+      --bad: #b91c1c;
+      --header-bg: rgba(252, 252, 252, 0.88);
+      --shadow-soft: 0 10px 28px -10px rgba(17, 22, 19, 0.05), 0 2px 6px rgba(17, 22, 19, 0.02);
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    [data-theme="dark"] {
+      --bg-page: #0b0e0c;
+      --bg-band: #101512;
+      --surface: #141a16;
+      --surface-subtle: #1a221d;
+      --surface-pill: #1e2721;
+      --border: #243028;
+      --border-strong: #35463b;
+      --ink: #edf2ee;
+      --ink-secondary: #a0aba4;
+      --ink-muted: #738078;
+      --ink-faint: #525e56;
+      --accent: #e4ede7;
+      --accent-ink: #0b0e0c;
+      --code-bg: #111713;
+      --ok: #4ade80;
+      --bad: #f87171;
+      --header-bg: rgba(11, 14, 12, 0.86);
+      --shadow-soft: 0 14px 36px -10px rgba(0, 0, 0, 0.45);
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: var(--font-sans);
-      font-size: 16px;
-      line-height: 1.65;
-      background-color: var(--bg-page);
+      font-size: 15.5px;
+      line-height: 1.68;
+      background: var(--bg-page);
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      overflow-x: hidden;
     }
+    a { color: inherit; text-decoration: none; }
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    code {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--line);
-      padding: 1.5px 6px;
-      border-radius: 5px;
-      color: var(--ink);
-    }
-
-    /* ==========================================================================
-       LAYOUT CONTAINERS & DIVIDERS
-       ========================================================================== */
-    .cv-column {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 32px;
-    }
-
-    .editorial-column {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    .hairline-divider {
-      max-width: 1120px;
-      margin: 0 auto;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--line) 10%, var(--line) 90%, transparent);
-    }
-
-    .band-secondary {
-      background: var(--bg-band);
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-    }
-
-    /* ==========================================================================
-       STICKY HEADER
-       ========================================================================== */
-    .site-header {
+    /* Header */
+    header {
       position: sticky;
       top: 0;
-      z-index: 200;
-      height: 64px;
+      z-index: 50;
       background: var(--header-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
     }
-
-    .header-inner {
-      max-width: 1120px;
+    .nav-inner {
+      max-width: 880px;
       margin: 0 auto;
-      padding: 0 32px;
-      height: 100%;
+      padding: 0 24px;
+      height: 58px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-
-    .brand-logo {
+    .logo {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-weight: 600;
-      font-size: 15.5px;
-      letter-spacing: -0.02em;
-      color: var(--ink);
+      font-size: 15px;
+      letter-spacing: -0.015em;
     }
-
-    .brand-logo svg {
-      flex-shrink: 0;
-      border-radius: 6px;
-    }
-
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 24px;
     }
-
-    .nav-links a {
-      font-size: 14px;
-      font-weight: 500;
+    .nav-link {
+      font-size: 13.5px;
       color: var(--ink-secondary);
-      transition: color 0.15s ease;
+      transition: color 0.15s;
     }
-
-    .nav-links a:hover {
-      color: var(--ink);
-    }
-
+    .nav-link:hover { color: var(--ink); }
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
-
     .icon-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9999px;
-      border: 1px solid var(--line);
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
       background: var(--surface);
       color: var(--ink-secondary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
-
     .icon-btn:hover {
-      border-color: var(--line-strong);
+      border-color: var(--border-strong);
       color: var(--ink);
-      background: var(--surface-elevated);
     }
 
-    .nav-cta-pill {
-      height: 34px;
-      padding: 0 15px;
-      border-radius: 9999px;
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: opacity 0.15s ease;
-    }
-
-    .nav-cta-pill:hover {
-      opacity: 0.92;
-    }
-
-    /* ==========================================================================
-       HERO SECTION + API CONSOLE SHOWCASE
-       ========================================================================== */
-    .hero-section {
-      padding: 64px 0 56px;
-    }
-
-    .hero-header-block {
-      max-width: 720px;
-      margin-bottom: 44px;
-    }
-
-    .hero-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--accent-green);
-      background: var(--accent-soft);
-      border: 1px solid color-mix(in srgb, var(--accent-green) 30%, var(--line));
-      padding: 4px 11px;
-      border-radius: 999px;
-      margin-bottom: 20px;
-    }
-
-    .hero-eyebrow-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--accent-green);
-    }
-
-    .hero-h1 {
-      font-size: clamp(38px, 4.8vw, 56px);
-      font-weight: 600;
-      line-height: 1.06;
-      letter-spacing: -0.045em;
-      color: var(--ink);
-      margin-bottom: 20px;
-    }
-
-    .hero-h1 .muted-line {
-      display: block;
-      color: var(--ink-muted);
-      font-weight: 500;
-    }
-
-    .hero-subtitle {
-      font-size: 18px;
-      line-height: 1.6;
-      color: var(--ink-secondary);
-      margin-bottom: 28px;
-      max-width: 660px;
-    }
-
-    .hero-cta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .btn-hero-primary {
-      height: 46px;
+    /* Layout */
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
       padding: 0 24px;
-      border-radius: 9999px;
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      font-size: 14.5px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    section {
+      padding: 56px 0;
+    }
+    .band {
+      background: var(--bg-band);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .divider {
+      max-width: 880px;
+      margin: 0 auto;
+      height: 1px;
+      background: var(--border);
     }
 
-    .btn-hero-primary:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-
-    .btn-hero-secondary {
-      height: 46px;
-      padding: 0 22px;
-      border-radius: 9999px;
-      background: var(--surface-pill);
-      color: var(--ink);
-      border: 1px solid var(--line);
-      font-size: 14.5px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.15s ease;
-    }
-
-    .btn-hero-secondary:hover {
-      background: var(--surface-pill-hover);
-      border-color: var(--line-strong);
-    }
-
-    .hero-meta-line {
+    /* Typography */
+    .meta {
       font-family: var(--font-mono);
       font-size: 12.5px;
       color: var(--ink-muted);
-      margin-bottom: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .hero-meta-line strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    .hero-cli-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      max-width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 12px 10px 16px;
-      box-shadow: var(--shadow-soft);
-      font-family: var(--font-mono);
-      font-size: 13px;
-    }
-
-    .hero-cli-text {
-      overflow-x: auto;
-      white-space: nowrap;
-      color: var(--ink);
-    }
-
-    .hero-cli-prompt {
-      color: var(--accent-green);
-      margin-right: 10px;
-      user-select: none;
-    }
-
-    .btn-copy {
-      background: var(--surface-elevated);
-      border: 1px solid var(--line);
-      color: var(--ink-secondary);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 4px 11px;
-      border-radius: 7px;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all 0.15s ease;
-    }
-
-    .btn-copy:hover {
-      color: var(--ink);
-      border-color: var(--line-strong);
-      background: var(--surface-pill);
-    }
-
-    /* ==========================================================================
-       HERO API TERMINAL SHOWCASE
-       ========================================================================== */
-    .api-showcase-wrap {
-      margin-top: 8px;
-    }
-
-    .window-frame {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 22px;
-      box-shadow: var(--shadow-card);
-      overflow: hidden;
-    }
-
-    .window-top-rail {
-      background: var(--surface-elevated);
-      border-bottom: 1px solid var(--line);
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .window-rail-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .window-dots {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .window-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--line-strong);
-    }
-
-    .window-title {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--ink-secondary);
-      font-weight: 500;
-    }
-
-    .api-tabs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .api-tab-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--ink-muted);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .api-tab-btn:hover {
-      color: var(--ink);
-      background: var(--surface-pill);
-    }
-
-    .api-tab-btn.active {
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      font-weight: 600;
-    }
-
-    .api-console-grid {
-      display: grid;
-      grid-template-columns: 1.08fr 0.92fr;
-      min-height: 330px;
-    }
-
-    .api-pane {
-      padding: 22px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .api-pane-req {
-      background: var(--code-bg);
-      border-right: 1px solid var(--line);
-    }
-
-    .api-pane-res {
-      background: var(--surface);
-    }
-
-    .pane-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .pane-label {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--ink-muted);
-      font-weight: 600;
-    }
-
-    .status-pill {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 6px;
-      border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--line));
-      color: var(--ok);
-      background: var(--accent-soft);
-    }
-
-    .status-pill.is-error {
-      border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
-      color: var(--bad);
-      background: var(--bad-soft);
-    }
-
-    .console-pre {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.65;
-      color: var(--ink);
-      white-space: pre-wrap;
-      word-break: break-word;
-      overflow-x: auto;
-      margin: 0;
-    }
-
-    .pane-footer {
-      margin-top: 18px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--line);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--ink-secondary);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .pane-footer-tag {
-      color: var(--accent-green);
-      font-weight: 500;
-    }
-
-    /* ==========================================================================
-       SECTION HEADINGS
-       ========================================================================== */
-    .section-header {
-      margin-bottom: 36px;
-    }
-
-    .section-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent-green);
-      margin-bottom: 10px;
-      font-weight: 600;
-    }
-
-    .section-h2 {
-      font-size: clamp(28px, 3.4vw, 40px);
-      font-weight: 600;
-      line-height: 1.14;
-      letter-spacing: -0.038em;
-      color: var(--ink);
       margin-bottom: 12px;
-      text-wrap: balance;
     }
-
-    .section-h2 .muted {
+    h1 {
+      font-size: clamp(34px, 4.5vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      margin-bottom: 16px;
+    }
+    h1 .muted {
       color: var(--ink-muted);
       font-weight: 500;
     }
-
-    .section-lead {
+    .lead {
       font-size: 17px;
-      line-height: 1.62;
       color: var(--ink-secondary);
-      max-width: 680px;
-    }
-
-    /* ==========================================================================
-       INTERACTIVE CONCURRENCY PLAYGROUND / SIMULATOR
-       ========================================================================== */
-    .stage-section {
-      padding: 80px 0;
-    }
-
-    .sim-frame {
-      position: relative;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      box-shadow: var(--shadow-card);
-      overflow: hidden;
-      transition: border-color 0.3s ease;
+      max-width: 640px;
       margin-bottom: 24px;
     }
-
-    .sim-frame.is-fix {
-      border-color: var(--ok);
-    }
-
-    .progress-bar-wrap {
-      width: 100%;
-      height: 3px;
-      background: var(--line);
-    }
-
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: var(--accent-green);
-      transition: width 0.25s ease;
-    }
-
-    .sim-top-rail {
-      background: var(--surface-elevated);
-      border-bottom: 1px solid var(--line);
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .sim-modes {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .sim-mode-btn {
-      background: transparent;
-      border: 1px solid var(--line);
-      color: var(--ink-secondary);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 5px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .sim-mode-btn:hover {
-      color: var(--ink);
-      border-color: var(--line-strong);
-      background: var(--surface-pill);
-    }
-
-    .sim-mode-btn.active {
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      border-color: var(--cta-bg);
+    h2 {
+      font-size: 24px;
       font-weight: 600;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
     }
-
-    .case-top {
-      padding: 22px 24px 12px;
-    }
-
-    .case-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    h3 {
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
       margin-bottom: 6px;
-      flex-wrap: wrap;
     }
-
-    .case-badge {
+    p {
+      color: var(--ink-secondary);
+      margin-bottom: 14px;
+    }
+    code {
       font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--line);
-    }
-
-    .case-badge.bad {
-      border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
-      color: var(--bad);
-      background: var(--bad-soft);
-    }
-
-    .case-badge.good {
-      border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
-      color: var(--ok);
-      background: var(--accent-soft);
-    }
-
-    .case-top h3 {
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+      font-size: 13px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
       color: var(--ink);
     }
 
-    .case-top p {
-      font-size: 14.5px;
-      color: var(--ink-secondary);
-      margin-top: 4px;
-    }
-
-    .state-strip {
+    /* Hero controls */
+    .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      padding: 12px 24px;
-      background: var(--surface-elevated);
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      margin-bottom: 20px;
     }
-
-    .chip {
-      font-size: 12.5px;
-      color: var(--ink-muted);
+    .btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      transition: border-color 0.15s;
+    }
+    .btn:hover { border-color: var(--border-strong); }
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    .btn.primary:hover { opacity: 0.92; }
+
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 540px;
+    }
+    .cmd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      box-shadow: var(--shadow-soft);
+    }
+    .cmd .t { overflow-x: auto; white-space: nowrap; }
+    .cmd .p { color: var(--ink-faint); margin-right: 8px; user-select: none; }
+    .copy {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      font: 500 11.5px var(--font-sans);
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy:hover { color: var(--ink); border-color: var(--border-strong); }
+
+    /* API Command Viewer (below hero) */
+    .api-box {
+      margin-top: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+    .api-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .api-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .api-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink-secondary);
+      font: 500 12px var(--font-mono);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .api-tab:hover { color: var(--ink); background: var(--surface-pill); }
+    .api-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .api-split {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+    }
+    .api-pane {
+      padding: 16px 18px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .api-pane + .api-pane {
+      border-left: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+    .api-pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+    .api-pane pre {
+      margin: 0;
+      border: none;
+      padding: 0;
+      background: transparent;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
     }
 
+    /* Tables */
+    .tbl {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow-soft);
+      margin: 16px 0 24px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+    th {
+      font-weight: 500;
+      font-size: 12.5px;
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+    tr:last-child td { border-bottom: none; }
+    td strong { color: var(--ink); font-weight: 600; }
+    td code { white-space: nowrap; }
+
+    tr.prob-row { transition: background-color 0.15s; cursor: pointer; }
+    tr.prob-row:hover, tr.prob-row.active-row { background: var(--surface-subtle); }
+    .tbl-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font: 500 11.5px var(--font-sans);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    tr.prob-row.active-row .tbl-btn, .tbl-btn:hover {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    /* Walkthrough viewer */
+    .case {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      transition: border-color 0.25s;
+    }
+    .case.is-fix { border-color: var(--ok); }
+    .progress-bar-wrap { width: 100%; height: 3px; background: var(--border); }
+    .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s ease; }
+    .case-top { padding: 18px 20px 8px; }
+    .case-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+    .case-badge {
+      font: 500 11px var(--font-mono);
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      background: var(--surface-subtle);
+    }
+    .case-badge.bad { border-color: color-mix(in srgb, var(--bad) 35%, var(--border)); color: var(--bad); }
+    .case-badge.good { border-color: color-mix(in srgb, var(--ok) 35%, var(--border)); color: var(--ok); }
+    .case-top h3 { margin: 0; font-size: 16.5px; }
+    .case-top p { margin-bottom: 8px; font-size: 14px; }
+    .state {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 20px;
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .chip { font-size: 12px; color: var(--ink-muted); }
     .chip b {
       font-family: var(--font-mono);
       font-weight: 600;
       color: var(--ink);
-      padding: 2px 8px;
-      border: 1px solid var(--line);
+      margin-left: 5px;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
       background: var(--surface);
-      border-radius: 6px;
-      transition: all 0.2s ease;
+      border-radius: 4px;
     }
-
-    .chip b.changed {
-      border-color: var(--accent-green);
-      color: var(--accent-green);
-      background: var(--accent-soft);
-    }
-
-    .steps-list {
-      list-style: none;
-      padding: 12px 24px 18px;
-      min-height: 215px;
-    }
-
+    .chip b.changed { border-color: var(--ink); background: var(--surface-subtle); }
+    .steps { list-style: none; padding: 8px 20px 14px; min-height: 190px; }
     .step {
       display: grid;
-      grid-template-columns: 96px 1fr;
-      gap: 14px;
-      padding: 10px 0;
-      border-bottom: 1px dashed var(--line);
+      grid-template-columns: 88px 1fr;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px dashed var(--border);
       opacity: 0.45;
-      transition: opacity 0.25s ease;
-      align-items: baseline;
+      transition: opacity 0.2s;
     }
-
-    .step:last-child {
-      border-bottom: none;
-    }
-
-    .step.cur {
-      opacity: 1;
-    }
-
-    .step.hide {
-      display: none;
-    }
-
+    .step:last-child { border-bottom: none; }
+    .step.cur { opacity: 1; }
+    .step.hide { display: none; }
     .who {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 500;
-      padding: 2px 8px;
-      border-radius: 5px;
+      font: 500 11px var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      height: fit-content;
       text-align: center;
-      border: 1px solid var(--line);
+      border: 1px solid var(--border);
       color: var(--ink-secondary);
-      background: var(--surface-elevated);
     }
-
-    .who.r1 {
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      border-color: var(--cta-bg);
-      font-weight: 600;
-    }
-
-    .who.r2 {
-      border-color: var(--accent-green);
-      color: var(--accent-green);
-      background: var(--accent-soft);
-    }
-
-    .step p {
-      margin: 0;
-      color: var(--ink);
-      font-size: 14.5px;
-    }
-
-    .step.good p {
-      color: var(--ok);
-      font-weight: 600;
-    }
-
-    .step.bad p {
-      color: var(--bad);
-      font-weight: 600;
-    }
-
-    .sim-footer {
+    .who.r1 { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .who.r2 { border-color: var(--ink); color: var(--ink); }
+    .step p { margin: 0; color: var(--ink); font-size: 14px; }
+    .step.good p { color: var(--ok); font-weight: 600; }
+    .step.bad p { color: var(--bad); font-weight: 600; }
+    .walk-f {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
-      padding: 12px 24px;
-      border-top: 1px solid var(--line);
-      background: var(--surface-elevated);
-      font-family: var(--font-mono);
-      font-size: 12.5px;
+      gap: 10px;
+      padding: 10px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 12px;
       color: var(--ink-muted);
     }
-
-    .walk-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .run-btn {
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      border: 1px solid var(--cta-bg);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 6px 14px;
-      border-radius: 8px;
+    .walk-controls { display: flex; align-items: center; gap: 6px; }
+    .run {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      font: 500 12px var(--font-sans);
+      padding: 5px 12px;
+      border-radius: 6px;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
-
-    .run-btn:hover {
-      opacity: 0.92;
-    }
-
-    .run-btn.alt {
+    .run.alt {
       background: var(--surface);
       color: var(--ink);
-      border: 1px solid var(--line);
-      font-weight: 500;
+      border: 1px solid var(--border);
     }
+    .run:disabled { opacity: 0.35; cursor: default; }
 
-    .run-btn.alt:hover {
-      border-color: var(--line-strong);
-      background: var(--surface-pill);
-    }
-
-    .run-btn:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-
-    /* Fix overlay transition */
     .fix-banner {
       position: absolute;
       inset: 0;
-      z-index: 10;
+      z-index: 5;
       background: color-mix(in srgb, var(--surface) 94%, transparent);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -917,700 +494,215 @@
       padding: 24px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.25s;
     }
-
-    .fix-banner.show {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
+    .fix-banner.show { opacity: 1; pointer-events: auto; }
     .fix-pill {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
+      font: 500 11px var(--font-mono);
       color: var(--ok);
-      border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line));
-      background: var(--accent-soft);
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-    }
-
-    .fix-banner h4 {
-      font-size: 20px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 6px;
-    }
-
-    .fix-banner p {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--ink-secondary);
-    }
-
-    /* ==========================================================================
-       BENTO FEATURE GRID (6-COLUMN)
-       ========================================================================== */
-    .bento-section {
-      padding: 84px 0;
-    }
-
-    .bento-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 18px;
-    }
-
-    .bento-card {
+      border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--border));
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 28px 28px 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-      box-shadow: var(--shadow-soft);
-    }
-
-    .bento-span-4 {
-      grid-column: span 4;
-    }
-
-    .bento-span-2 {
-      grid-column: span 2;
-    }
-
-    .bento-card-top {
-      margin-bottom: 24px;
-    }
-
-    .bento-card-top h3 {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--ink);
+      padding: 3px 10px;
+      border-radius: 4px;
       margin-bottom: 8px;
     }
+    .fix-banner h4 { font-size: 17px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+    .fix-banner p { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-secondary); margin: 0; }
 
-    .bento-card-top p {
-      font-size: 14.5px;
-      color: var(--ink-secondary);
-      line-height: 1.58;
-    }
-
-    .bento-visual-stage {
-      background: var(--surface-elevated);
-      border: 1px solid var(--line);
-      border-bottom: none;
-      border-radius: 12px 12px 0 0;
-      padding: 14px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .mini-diff-row {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .mini-diff-left {
-      color: var(--ink);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .typo-tag {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: var(--accent-soft);
-      color: var(--accent-green);
-      border: 1px solid color-mix(in srgb, var(--accent-green) 30%, var(--line));
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .typo-tag.warn {
-      background: var(--bad-soft);
-      color: var(--bad);
-      border-color: color-mix(in srgb, var(--bad) 30%, var(--line));
-    }
-
-    /* ==========================================================================
-       SECONDARY BAND: TRANSACTION PIPELINE & 4-BOX METRIC STRIP
-       ========================================================================== */
-    .muse-row-section {
-      padding: 84px 0;
-    }
-
-    .muse-feature-row {
-      display: grid;
-      grid-template-columns: 0.95fr 1.05fr;
-      gap: 48px;
-      align-items: center;
-    }
-
-    .muse-copy-col p {
-      font-size: 16px;
-      color: var(--ink-secondary);
-      margin-bottom: 16px;
-    }
-
-    .muse-squircle-stage {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 24px;
-      padding: 26px 28px;
-      box-shadow: var(--shadow-soft);
-      overflow-x: auto;
-    }
-
-    pre.diagram {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--ink);
-      margin: 0;
-    }
-
-    .metric-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      margin-top: 44px;
-    }
-
-    .metric-box {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 22px 24px;
-      box-shadow: var(--shadow-soft);
-    }
-
-    .metric-val {
-      font-family: var(--font-mono);
-      font-size: 28px;
-      font-weight: 600;
-      letter-spacing: -0.03em;
-      color: var(--accent-green);
-      margin-bottom: 4px;
-    }
-
-    .metric-lbl {
-      font-size: 13.5px;
-      color: var(--ink-secondary);
-      line-height: 1.45;
-    }
-
-    /* ==========================================================================
-       EDITORIAL DEEP-DIVE CHAPTERS
-       ========================================================================== */
-    .editorial-section {
-      padding: 92px 0;
-    }
-
-    .chapter-card {
-      border-top: 1px solid var(--line);
-      padding: 38px 0;
-    }
-
-    .chapter-num {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--accent-green);
-      font-weight: 600;
-      margin-bottom: 6px;
-      display: block;
-    }
-
-    .chapter-card h3 {
-      font-size: 22px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      color: var(--ink);
-      margin-bottom: 12px;
-    }
-
-    .chapter-card p {
-      font-size: 15.5px;
-      color: var(--ink-secondary);
-      margin-bottom: 16px;
-    }
-
-    .code-title {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--ink-muted);
-      margin-top: 16px;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    pre.code-snippet {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      line-height: 1.6;
-      background: var(--code-bg);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 16px 18px;
-      overflow-x: auto;
-      color: var(--ink);
-    }
-
-    .kw { color: var(--kw); font-weight: 600; }
-    .fn { color: var(--fn); font-weight: 600; }
-    .str { color: var(--str); }
-    .cm { color: var(--cm); }
-    .num { color: var(--num); }
-
-    /* ==========================================================================
-       REFERENCE TABLES & BENCHMARKS
-       ========================================================================== */
-    .tables-section {
-      padding: 84px 0;
-    }
-
-    .data-table-wrap {
-      border-radius: 16px;
-      background: var(--surface);
-      box-shadow: var(--shadow-soft);
-      border: 1px solid var(--line);
-      overflow-x: auto;
-      margin-bottom: 24px;
-    }
-
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13.5px;
-    }
-
-    table.data-table th,
-    table.data-table td {
-      text-align: left;
-      padding: 13px 18px;
-      border-bottom: 1px solid var(--line);
-      vertical-align: middle;
-    }
-
-    table.data-table th {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--ink-muted);
-      background: var(--surface-elevated);
-    }
-
-    table.data-table td {
-      color: var(--ink-secondary);
-    }
-
-    table.data-table td strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    table.data-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    tr.prob-row {
-      cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-
-    tr.prob-row:hover,
-    tr.prob-row.active-row {
-      background: var(--surface-elevated);
-    }
-
-    .tbl-btn {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 11px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-    }
-
-    tr.prob-row.active-row .tbl-btn,
-    .tbl-btn:hover {
-      background: var(--cta-bg);
-      color: var(--cta-ink);
-      border-color: var(--cta-bg);
-      font-weight: 600;
-    }
-
-    .table-grid-2col {
+    /* How it works layout */
+    .how-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 24px;
+      gap: 28px;
+      margin-top: 20px;
     }
-
-    /* ==========================================================================
-       QUICKSTART / RUN CARDS (3-COLUMN)
-       ========================================================================== */
-    .install-section {
-      padding: 84px 0 72px;
-    }
-
-    .install-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .install-card {
+    .how-card {
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 26px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
       box-shadow: var(--shadow-soft);
     }
+    .how-card p { font-size: 14.5px; margin-bottom: 12px; }
+    .how-card p:last-child { margin-bottom: 0; }
 
-    .install-card h3 {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 8px;
-    }
-
-    .install-card p {
-      font-size: 14px;
-      color: var(--ink-secondary);
-      line-height: 1.55;
-    }
-
-    .cmd-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .cmd-box {
-      background: var(--bg-page);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+    pre {
       font-family: var(--font-mono);
       font-size: 12px;
-    }
-
-    .cmd-box-text {
+      line-height: 1.55;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
       overflow-x: auto;
-      white-space: nowrap;
+      margin: 12px 0 0;
       color: var(--ink);
     }
-
-    .cmd-box-prompt {
-      color: var(--accent-green);
-      margin-right: 8px;
-      user-select: none;
+    pre.diagram {
+      background: var(--surface);
+      box-shadow: var(--shadow-soft);
+      margin: 16px 0 24px;
     }
-
-    /* ==========================================================================
-       FOOTER
-       ========================================================================== */
-    .site-footer {
-      padding: 48px 0 40px;
-      border-top: 1px solid var(--line);
+    pre.code { background: var(--code-bg); }
+    .code-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
       color: var(--ink-muted);
-      font-size: 13.5px;
+      margin-top: 12px;
     }
+    .code-title + pre { margin-top: 4px; }
+    .kw { color: #15803d; font-weight: 600; }
+    .cm { color: var(--ink-muted); }
+    .str { color: #0f766e; }
+    [data-theme="dark"] .kw { color: #4ade80; }
+    [data-theme="dark"] .str { color: #5eead4; }
 
-    .footer-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr;
-      gap: 32px;
-      margin-bottom: 36px;
-    }
-
-    .footer-brand-desc {
-      margin-top: 10px;
-      max-width: 360px;
-      color: var(--ink-secondary);
-      font-size: 14px;
-    }
-
-    .footer-col h4 {
+    footer {
+      padding: 32px 0 48px;
+      border-top: 1px solid var(--border);
       font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-      margin-bottom: 12px;
-    }
-
-    .footer-col ul {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .footer-col a:hover {
-      color: var(--ink);
-    }
-
-    .footer-bottom {
-      padding-top: 24px;
-      border-top: 1px solid var(--line);
+      color: var(--ink-muted);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
-      font-family: var(--font-mono);
-      font-size: 12px;
+      gap: 8px;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 760px) {
       .nav-links { display: none; }
-      .cv-column, .header-inner { padding: 0 20px; }
-      .api-console-grid,
-      .muse-feature-row,
-      .install-cards-grid,
-      .table-grid-2col,
-      .footer-grid {
-        grid-template-columns: 1fr;
-      }
-      .api-pane-req {
-        border-right: none;
-        border-bottom: 1px solid var(--line);
-      }
-      .bento-span-4,
-      .bento-span-2 {
-        grid-column: span 6;
-      }
-      .metric-strip {
-        grid-template-columns: repeat(2, 1fr);
-      }
+      .api-split, .how-grid { grid-template-columns: 1fr; }
+      .api-pane + .api-pane { border-left: none; border-top: 1px solid var(--border); }
     }
-
-    @media (max-width: 560px) {
+    @media (max-width: 520px) {
       .step { grid-template-columns: 1fr; gap: 4px; }
       .who { width: fit-content; }
-      .metric-strip { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- ========================================================================
-       STICKY HEADER
-       ======================================================================== -->
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand-logo" href="#">
-        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
-          <rect width="32" height="32" rx="7" fill="#11231b" stroke="#294d3b" stroke-width="1.5"/>
-          <path d="M9 12H23M23 12L19 8M23 12L19 16" stroke="#34d399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path d="M23 20H9M9 20L13 16M9 20L13 24" stroke="#ecf5f0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<header>
+  <div class="nav-inner">
+    <a class="logo" href="#">
+      <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#143d29"/>
+        <path d="M9 12H23M23 12L19 8M23 12L19 16" stroke="#FAFAFA" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M23 20H9M9 20L13 16M9 20L13 24" stroke="#A7F3D0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <span>Ledger Service</span>
+    </a>
+    <nav class="nav-links">
+      <a class="nav-link" href="#problems">Problems</a>
+      <a class="nav-link" href="#how">How it works</a>
+      <a class="nav-link" href="#api">API</a>
+      <a class="nav-link" href="#run">Run it</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="icon-btn" href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
         </svg>
-        <span>Ledger Service</span>
       </a>
+      <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
 
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#api-showcase">API Commands</a>
-        <a href="#demo">Problems</a>
-        <a href="#features">What I Built</a>
-        <a href="#pipeline">How It Works</a>
-        <a href="#api">Endpoints</a>
-        <a href="#install">Run It</a>
-      </nav>
+<main>
+  <!-- HERO + API COMMANDS -->
+  <section>
+    <div class="container">
+      <p class="meta">Built using Java 21, Spring Boot 3.3, PostgreSQL 16</p>
+      <h1>A ledger that doesn't <span class="muted">lose money.</span></h1>
+      <p class="lead">
+        This is a small API I wrote that moves money between accounts. Two things tend to go wrong with that: requests at the same time overwrite each other, and a retried request charges someone twice. I fixed both, and wrote tests that try to break it.
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener">View on GitHub</a>
+        <a class="btn" href="#problems">Watch the demo</a>
+      </div>
+      <div class="cmd-list">
+        <div class="cmd"><div class="t"><span class="p">$</span><span id="c1">docker compose up -d &amp;&amp; ./mvnw spring-boot:run</span></div><button class="copy" data-t="c1">Copy</button></div>
+        <div class="cmd"><div class="t"><span class="p">$</span><span id="c2">curl -i http://localhost:8080/health</span></div><button class="copy" data-t="c2">Copy</button></div>
+      </div>
 
-      <div class="nav-actions">
-        <a class="icon-btn" href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener" aria-label="GitHub Repository" title="View on GitHub">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-          </svg>
-        </a>
-        <button class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-          </svg>
-        </button>
-        <a class="nav-cta-pill" href="#install">Run it locally</a>
+      <!-- Clean API Command Switcher -->
+      <div class="api-box">
+        <div class="api-bar">
+          <div class="api-tabs">
+            <button class="api-tab active" data-api="0">POST /accounts</button>
+            <button class="api-tab" data-api="1">POST /transfers</button>
+            <button class="api-tab" data-api="2">Retry same transfer</button>
+            <button class="api-tab" data-api="3">GET /accounts/1</button>
+          </div>
+          <button class="copy" id="copyApiBtn">Copy curl</button>
+        </div>
+        <div class="api-split">
+          <div class="api-pane">
+            <div class="api-pane-head"><span>Request</span><span id="apiNote">Creates an account</span></div>
+            <pre id="apiReq"></pre>
+          </div>
+          <div class="api-pane">
+            <div class="api-pane-head"><span>Response</span><span id="apiStatus">201 Created</span></div>
+            <pre id="apiRes"></pre>
+          </div>
+        </div>
       </div>
     </div>
-  </header>
+  </section>
 
-  <main>
-    <!-- ======================================================================
-         HERO SECTION + INTERACTIVE API COMMAND CONSOLE
-         ====================================================================== -->
-    <section class="hero-section">
-      <div class="cv-column">
-        <div class="hero-header-block">
-          <div class="hero-eyebrow">
-            <span class="hero-eyebrow-dot"></span>
-            <span>BUILT WITH JAVA 21, SPRING BOOT 3.3, POSTGRESQL 16</span>
-          </div>
-          <h1 class="hero-h1">
-            A ledger that doesn't
-            <span class="muted-line">lose money.</span>
-          </h1>
-          <p class="hero-subtitle">
-            This is a small banking API I built to learn how money moves safely in a database. Two things tend to go wrong with that: requests at the same time overwrite each other, and a retried request charges someone twice. I fixed both, and wrote tests that try to break it.
-          </p>
+  <!-- PROBLEMS & WALKTHROUGH -->
+  <section class="band" id="problems">
+    <div class="container">
+      <h2>Problems &amp; how I fixed them</h2>
+      <p>Click any row in the table to watch the failure happen step by step, followed right after by the fix.</p>
 
-          <div class="hero-cta-row">
-            <a class="btn-hero-primary" href="#demo">
-              <span>Watch the walkthrough</span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </a>
-            <a class="btn-hero-secondary" href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener">
-              <span>View on GitHub</span>
-            </a>
-          </div>
+      <div class="tbl"><table>
+        <tr><th>Problem</th><th>What goes wrong</th><th>How I fixed it</th><th>Demo</th></tr>
+        <tr class="prob-row active-row" data-prob="0">
+          <td><strong>Lost updates</strong></td>
+          <td>Two concurrent withdrawals read the same starting balance and overwrite each other.</td>
+          <td>Row lock via <code>select ... for update</code> so the second transfer waits until the first commits.</td>
+          <td><button class="tbl-btn" data-prob="0">Watch demo</button></td>
+        </tr>
+        <tr class="prob-row" data-prob="1">
+          <td><strong>Deadlock cycles</strong></td>
+          <td>Alice pays Bob while Bob pays Alice; each locks one row and waits on the other forever.</td>
+          <td>Always lock the lower account id first (<code>Math.min</code>), so every request locks in the same order.</td>
+          <td><button class="tbl-btn" data-prob="1">Watch demo</button></td>
+        </tr>
+        <tr class="prob-row" data-prob="2">
+          <td><strong>Duplicate retries</strong></td>
+          <td>A dropped network reply makes the client retry a transfer that already went through.</td>
+          <td><code>Idempotency-Key</code> header checked before running, returning the saved transfer on retry.</td>
+          <td><button class="tbl-btn" data-prob="2">Watch demo</button></td>
+        </tr>
+        <tr class="prob-row" data-prob="3">
+          <td><strong>Same-instant duplicates</strong></td>
+          <td>Two copies of the same request arrive together and both pass the initial lookup check.</td>
+          <td>Unique constraint on <code>idempotency_key</code> catches the race and returns the winner's row.</td>
+          <td><button class="tbl-btn" data-prob="3">Watch demo</button></td>
+        </tr>
+        <tr class="prob-row" data-prob="4">
+          <td><strong>Rounding &amp; balance drift</strong></td>
+          <td>Decimals lose fractions of a cent, and updating a single column leaves no audit trail.</td>
+          <td>Store whole cents as <code>Long</code> and write paired <code>-amount</code> and <code>+amount</code> ledger entries.</td>
+          <td><button class="tbl-btn" data-prob="4">Watch demo</button></td>
+        </tr>
+      </table></div>
 
-          <div class="hero-meta-line">
-            <span><strong>24</strong> JUnit &amp; Postgres tests</span>
-            <span>&bull;</span>
-            <span><strong>16 threads</strong> firing at once</span>
-            <span>&bull;</span>
-            <span><strong>60</strong> parallel transfers with nothing lost</span>
-          </div>
-
-          <div class="hero-cli-pill">
-            <div class="hero-cli-text">
-              <span class="hero-cli-prompt">$</span><span id="heroCmd">docker compose up -d &amp;&amp; ./mvnw spring-boot:run</span>
-            </div>
-            <button class="btn-copy" data-copy="heroCmd">Copy</button>
-          </div>
-        </div>
-
-        <!-- Interactive API Command & Response Showcase -->
-        <div class="api-showcase-wrap" id="api-showcase">
-          <div class="window-frame">
-            <div class="window-top-rail">
-              <div class="window-rail-left">
-                <div class="window-dots">
-                  <span class="window-dot"></span>
-                  <span class="window-dot"></span>
-                  <span class="window-dot"></span>
-                </div>
-                <span class="window-title">ledger-service - API commands &amp; responses</span>
-              </div>
-              <div class="api-tabs" role="tablist" aria-label="API Command Examples">
-                <button class="api-tab-btn active" data-api-tab="0">1. Create Account</button>
-                <button class="api-tab-btn" data-api-tab="1">2. Send Money</button>
-                <button class="api-tab-btn" data-api-tab="2">3. Retry Same Request</button>
-                <button class="api-tab-btn" data-api-tab="3">4. Check Balance</button>
-                <button class="api-tab-btn" data-api-tab="4">5. Not Enough Money</button>
-              </div>
-            </div>
-
-            <div class="api-console-grid">
-              <div class="api-pane api-pane-req">
-                <div>
-                  <div class="pane-header">
-                    <span class="pane-label" id="apiReqLabel">Command - POST /accounts</span>
-                    <button class="btn-copy" id="apiCopyBtn">Copy command</button>
-                  </div>
-                  <pre class="console-pre" id="apiReqCode"></pre>
-                </div>
-                <div class="pane-footer">
-                  <span id="apiReqNote">Creates an account with a starting balance in cents.</span>
-                  <span class="pane-footer-tag" id="apiReqTag">Content-Type: application/json</span>
-                </div>
-              </div>
-
-              <div class="api-pane api-pane-res">
-                <div>
-                  <div class="pane-header">
-                    <span class="pane-label">What comes back</span>
-                    <span class="status-pill" id="apiResStatus">HTTP/1.1 201 Created</span>
-                  </div>
-                  <pre class="console-pre" id="apiResCode"></pre>
-                </div>
-                <div class="pane-footer">
-                  <span id="apiResNote">Saved to the accounts table in Postgres.</span>
-                  <span class="pane-footer-tag" id="apiResInvariant">All entries add up to 0</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="hairline-divider"></div>
-
-    <!-- ======================================================================
-         INTERACTIVE CONCURRENCY & FAILURE SIMULATOR
-         ====================================================================== -->
-    <section class="stage-section" id="demo">
-      <div class="cv-column">
-        <div class="section-header">
-          <div class="section-eyebrow">Problems &amp; fixes</div>
-          <h2 class="section-h2">
-            What goes wrong when moving money.
-            <span class="muted">And how I fixed each one.</span>
-          </h2>
-          <p class="section-lead">
-            Click any problem below or any row in the table to watch the failure happen step by step, followed right after by the fix.
-          </p>
-        </div>
-
-        <div class="sim-frame" id="caseBox">
+      <div class="walk" id="demo">
+        <div class="case" id="caseBox">
           <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
-
           <div class="fix-banner" id="fixBanner">
             <span class="fix-pill">Solution applied</span>
             <h4 id="fixBannerTitle"></h4>
             <p id="fixBannerCode"></p>
           </div>
-
-          <div class="sim-top-rail">
-            <div class="window-rail-left">
-              <div class="window-dots">
-                <span class="window-dot"></span>
-                <span class="window-dot"></span>
-                <span class="window-dot"></span>
-              </div>
-              <span class="window-title">TransferService.java - Step-by-step walkthrough</span>
-            </div>
-            <div class="sim-modes">
-              <button class="sim-mode-btn active" data-prob-pill="0">Lost updates</button>
-              <button class="sim-mode-btn" data-prob-pill="1">Deadlock cycles</button>
-              <button class="sim-mode-btn" data-prob-pill="2">Duplicate retries</button>
-              <button class="sim-mode-btn" data-prob-pill="3">Same-instant duplicates</button>
-              <button class="sim-mode-btn" data-prob-pill="4">Rounding &amp; drift</button>
-            </div>
-          </div>
-
           <div class="case-top">
             <div class="case-head">
               <span class="case-badge" id="caseBadge"></span>
@@ -1618,219 +710,28 @@
             </div>
             <p id="caseIntro"></p>
           </div>
-
-          <div class="state-strip" id="state"></div>
-          <ol class="steps-list" id="steps"></ol>
-
-          <div class="sim-footer">
+          <div class="state" id="state"></div>
+          <ol class="steps" id="steps"></ol>
+          <div class="walk-f">
             <span id="stepCount"></span>
             <div class="walk-controls">
-              <button class="run-btn alt" id="modeToggle">Skip to fix</button>
-              <button class="run-btn alt" id="back">Back</button>
-              <button class="run-btn" id="playBtn">Play</button>
-              <button class="run-btn" id="next">Next</button>
+              <button class="run alt" id="modeToggle">Skip to fix</button>
+              <button class="run alt" id="back">Back</button>
+              <button class="run play" id="playBtn">Play</button>
+              <button class="run" id="next">Next</button>
             </div>
           </div>
         </div>
-
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Problem</th>
-                <th>What goes wrong</th>
-                <th>How I fixed it</th>
-                <th>Demo</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="prob-row active-row" data-prob="0">
-                <td><strong>Lost updates</strong></td>
-                <td>Two concurrent withdrawals read the same starting balance and overwrite each other.</td>
-                <td>Row lock via <code>select ... for update</code> so the second transfer waits until the first commits.</td>
-                <td><button class="tbl-btn" data-prob="0">Playing problem</button></td>
-              </tr>
-              <tr class="prob-row" data-prob="1">
-                <td><strong>Deadlock cycles</strong></td>
-                <td>Alice pays Bob while Bob pays Alice; each locks one row and waits on the other forever.</td>
-                <td>Always lock the lower account id first (<code>Math.min</code>), so every request locks in the same order.</td>
-                <td><button class="tbl-btn" data-prob="1">Watch demo</button></td>
-              </tr>
-              <tr class="prob-row" data-prob="2">
-                <td><strong>Duplicate retries</strong></td>
-                <td>A dropped network reply makes the client retry a transfer that already went through.</td>
-                <td><code>Idempotency-Key</code> header checked before running, returning the saved transfer on retry.</td>
-                <td><button class="tbl-btn" data-prob="2">Watch demo</button></td>
-              </tr>
-              <tr class="prob-row" data-prob="3">
-                <td><strong>Same-instant duplicates</strong></td>
-                <td>Two copies of the same request arrive together and both pass the initial lookup check.</td>
-                <td>Unique constraint on <code>idempotency_key</code> catches the race and returns the winner's row.</td>
-                <td><button class="tbl-btn" data-prob="3">Watch demo</button></td>
-              </tr>
-              <tr class="prob-row" data-prob="4">
-                <td><strong>Rounding &amp; balance drift</strong></td>
-                <td>Decimals lose fractions of a cent, and updating a single column leaves no audit trail.</td>
-                <td>Store whole cents as <code>Long</code> and write paired <code>-amount</code> and <code>+amount</code> ledger entries.</td>
-                <td><button class="tbl-btn" data-prob="4">Watch demo</button></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <div class="hairline-divider"></div>
+  <!-- HOW IT WORKS -->
+  <section id="how">
+    <div class="container">
+      <h2>How it works</h2>
+      <p>Every transfer goes through one method and runs in one database transaction.</p>
 
-    <!-- ======================================================================
-         BENTO FEATURE GRID (6-COLUMN)
-         ====================================================================== -->
-    <section class="bento-section" id="features">
-      <div class="cv-column">
-        <div class="section-header">
-          <div class="section-eyebrow">Under the hood</div>
-          <h2 class="section-h2">
-            Four simple rules.
-            <span class="muted">So the numbers always add up.</span>
-          </h2>
-          <p class="section-lead">
-            All of the transfer logic lives in <code>TransferService.transfer</code> and runs inside one database transaction.
-          </p>
-        </div>
-
-        <div class="bento-grid">
-          <!-- Card 1: Span 4 -->
-          <article class="bento-card bento-span-4">
-            <div class="bento-card-top">
-              <h3>Two ledger entries for every transfer</h3>
-              <p>
-                Every transfer is saved as a debit and a credit in <code>ledger_entries</code>, one negative and one positive, so all entries always add up to zero. Amounts are whole cents stored in a <code>Long</code> instead of decimals to avoid rounding issues.
-              </p>
-            </div>
-            <div class="bento-visual-stage">
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">ledger_entry #101 &bull; account_id: 1 (Alice) &bull; <strong>-2500 cents</strong></span>
-                <span class="typo-tag warn">DEBIT</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">ledger_entry #102 &bull; account_id: 2 (Bob) &nbsp;&nbsp;&bull; <strong>+2500 cents</strong></span>
-                <span class="typo-tag">CREDIT</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">sum of all ledger_entries &rarr; <strong>0 cents</strong></span>
-                <span class="typo-tag">BALANCED</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 2: Span 2 -->
-          <article class="bento-card bento-span-2">
-            <div class="bento-card-top">
-              <h3>Row locks</h3>
-              <p>
-                <code>findByIdForUpdate</code> locks the account row in Postgres. A second transfer on that account waits until the first one commits.
-              </p>
-            </div>
-            <div class="bento-visual-stage">
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Request 1 &rarr; locks Alice</span>
-                <span class="typo-tag">LOCKED</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Request 2 &rarr; waits in line</span>
-                <span class="typo-tag warn">WAITING</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Request 1 finishes &rarr; Req 2 runs</span>
-                <span class="typo-tag">DONE</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 3: Span 2 -->
-          <article class="bento-card bento-span-2">
-            <div class="bento-card-top">
-              <h3>Lowest id first</h3>
-              <p>
-                If Alice sends to Bob while Bob sends to Alice, locking the lower id first stops them from waiting on each other forever.
-              </p>
-            </div>
-            <div class="bento-visual-stage">
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Alice &rarr; Bob: lock 1, then 2</span>
-                <span class="typo-tag">1 THEN 2</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Bob &rarr; Alice: lock 1, then 2</span>
-                <span class="typo-tag">1 THEN 2</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 4: Span 2 -->
-          <article class="bento-card bento-span-2">
-            <div class="bento-card-top">
-              <h3>Idempotency key</h3>
-              <p>
-                The <code>transfers</code> table has a unique constraint on the key. Even if two identical requests arrive together, only one goes through.
-              </p>
-            </div>
-            <div class="bento-visual-stage">
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Key: 7f3c1e9a-0001 (first try)</span>
-                <span class="typo-tag">SAVED</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">Key: 7f3c1e9a-0001 (retry)</span>
-                <span class="typo-tag">SAME RESULT</span>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 5: Span 2 -->
-          <article class="bento-card bento-span-2">
-            <div class="bento-card-top">
-              <h3>Tested on real Postgres</h3>
-              <p>
-                GitHub Actions spins up a real Postgres container on every push and runs 24 tests, including 16-thread stress tests.
-              </p>
-            </div>
-            <div class="bento-visual-stage">
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">50 transfers on 16 threads</span>
-                <span class="typo-tag">PASSED</span>
-              </div>
-              <div class="mini-diff-row">
-                <span class="mini-diff-left">10 identical requests at once</span>
-                <span class="typo-tag">1 SAVED</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         SECONDARY BAND: TRANSACTION PIPELINE & METRICS
-         ====================================================================== -->
-    <section class="muse-row-section band-secondary" id="pipeline">
-      <div class="cv-column">
-        <div class="muse-feature-row">
-          <div class="muse-copy-col">
-            <div class="section-eyebrow">How it works</div>
-            <h2 class="section-h2">
-              One method.
-              <span class="muted">One database transaction.</span>
-            </h2>
-            <p>
-              Every transfer goes through <code>TransferService.transfer</code>. First it checks if we've already seen the <code>Idempotency-Key</code>. If we have, it returns the old transfer and stops.
-            </p>
-            <p>
-              Otherwise it opens a transaction, locks both accounts in ascending id order with <code>select ... for update</code>, checks that the sender has enough money, moves the balance, and saves the transfer along with the two ledger entries.
-            </p>
-          </div>
-
-          <div class="muse-squircle-stage">
 <pre class="diagram">POST /transfers   Idempotency-Key: abc-123
         │
         ▼
@@ -1851,860 +752,501 @@
    9. commit
         │
         ▼  unique violation at step 7 or 9? read the winner's row</pre>
-          </div>
-        </div>
 
-        <div class="metric-strip">
-          <div class="metric-box">
-            <div class="metric-val">24</div>
-            <div class="metric-lbl">Tests running against a real PostgreSQL container</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val">16 threads</div>
-            <div class="metric-lbl">Firing concurrent transfers at the same account</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val">60 transfers</div>
-            <div class="metric-lbl">Random back-and-forth transfers with zero deadlocks</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val">0 cents</div>
-            <div class="metric-lbl">What every debit and credit entry always adds up to</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         EDITORIAL DEEP-DIVE (HOW IT WORKS IN CODE)
-         ====================================================================== -->
-    <section class="editorial-section" id="how-it-works">
-      <div class="editorial-column">
-        <div class="section-header">
-          <div class="section-eyebrow">The code</div>
-          <h2 class="section-h2">
-            The main parts of the implementation.
-          </h2>
-          <p class="section-lead">
-            Here are the actual queries and methods from the project that handle locking and retries.
-          </p>
-        </div>
-
-        <div class="chapter-card">
-          <span class="chapter-num">01 / ROW LOCKING</span>
-          <h3>Making concurrent transfers wait their turn</h3>
+      <div class="how-grid">
+        <div class="how-card">
+          <h3>1. Double-entry records</h3>
           <p>
-            Reading a balance, checking it and saving it back is a race. <code>findByIdForUpdate</code> in <code>AccountRepository</code> uses <code>@Lock(PESSIMISTIC_WRITE)</code>, which becomes <code>select ... for update</code> in SQL. If another transfer touches the same account, it waits until the first one is done.
+            Each transfer saves one row in <code>transfers</code> and two in <code>ledger_entries</code>, one negative and one positive. Amounts are whole cents stored in a <code>Long</code>, so no decimal rounding. If you add up every entry you always get zero.
           </p>
-          <div class="code-title">
-            <span>AccountRepository.java</span>
-            <span>Spring Data JPA</span>
-          </div>
-<pre class="code-snippet"><span class="kw">@Lock</span>(LockModeType.PESSIMISTIC_WRITE)
+        </div>
+
+        <div class="how-card">
+          <h3>2. Row locking</h3>
+          <p>
+            Reading a balance, checking it and saving it back is a race. <code>findByIdForUpdate</code> uses <code>@Lock(PESSIMISTIC_WRITE)</code>, which becomes <code>select ... for update</code>. Other transfers on that account wait until the first one finishes.
+          </p>
+          <div class="code-title">AccountRepository.java</div>
+<pre class="code"><span class="kw">@Lock</span>(LockModeType.PESSIMISTIC_WRITE)
 <span class="kw">@Query</span>(<span class="str">"select a from Account a where a.id = :id"</span>)
-Optional&lt;Account&gt; <span class="fn">findByIdForUpdate</span>(<span class="kw">@Param</span>(<span class="str">"id"</span>) Long id);</pre>
+Optional&lt;Account&gt; findByIdForUpdate(<span class="kw">@Param</span>(<span class="str">"id"</span>) Long id);</pre>
         </div>
 
-        <div class="chapter-card">
-          <span class="chapter-num">02 / LOCK ORDERING</span>
-          <h3>Avoiding deadlocks when two accounts pay each other</h3>
+        <div class="how-card">
+          <h3>3. Lock ordering</h3>
           <p>
-            Locks can deadlock. If Alice sends to Bob while Bob sends to Alice, each one can grab a lock and wait for the other forever. The fix is simple: always lock the lower account id first. Everyone takes locks in the same order, so nobody ends up waiting in a circle.
+            If Alice sends to Bob while Bob sends to Alice, each can grab a lock and wait for the other forever. Always locking the lower account id first means everyone takes locks in the same order, so nobody waits in a circle.
           </p>
-          <div class="code-title">
-            <span>TransferService.java</span>
-            <span>Lowest id first</span>
-          </div>
-<pre class="code-snippet">Long firstId  = Math.<span class="fn">min</span>(request.fromAccountId(), request.toAccountId());
-Long secondId = Math.<span class="fn">max</span>(request.fromAccountId(), request.toAccountId());
+          <div class="code-title">TransferService.java</div>
+<pre class="code">Long firstId  = Math.<span class="kw">min</span>(req.fromAccountId(), req.toAccountId());
+Long secondId = Math.<span class="kw">max</span>(req.fromAccountId(), req.toAccountId());
 
-Account first  = accountRepository.<span class="fn">findByIdForUpdate</span>(firstId).<span class="fn">orElseThrow</span>(...);
-Account second = accountRepository.<span class="fn">findByIdForUpdate</span>(secondId).<span class="fn">orElseThrow</span>(...);</pre>
+Account first  = repo.findByIdForUpdate(firstId).orElseThrow(...);
+Account second = repo.findByIdForUpdate(secondId).orElseThrow(...);</pre>
         </div>
 
-        <div class="chapter-card">
-          <span class="chapter-num">03 / IDEMPOTENCY</span>
-          <h3>Catching duplicate retries at the database level</h3>
+        <div class="how-card">
+          <h3>4. Idempotency</h3>
           <p>
-            The client sends an <code>Idempotency-Key</code> header, and the <code>transfers</code> table has a unique constraint on it. I check for an existing transfer first, but two identical requests can both pass that check at the same time. So the database makes the final call: one insert works, the other throws a <code>DataIntegrityViolationException</code>, and I catch it and return the first transfer.
+            The <code>transfers</code> table has a unique constraint on <code>idempotency_key</code>. If two identical requests pass the initial check at the same moment, one insert succeeds and the other catches <code>DataIntegrityViolationException</code> and returns the first transfer.
           </p>
-          <div class="code-title">
-            <span>TransferService.java</span>
-            <span>Unique constraint fallback</span>
-          </div>
-<pre class="code-snippet"><span class="kw">try</span> {
-    <span class="kw">return</span> transactionTemplate.<span class="fn">execute</span>(s -&gt; <span class="fn">executeTransfer</span>(key, request));
+          <div class="code-title">TransferService.java</div>
+<pre class="code"><span class="kw">try</span> {
+    <span class="kw">return</span> txTemplate.execute(s -&gt; executeTransfer(key, req));
 } <span class="kw">catch</span> (DataIntegrityViolationException e) {
-    <span class="cm">// another thread saved this key first; return its result</span>
-    <span class="kw">return</span> transferRepository.<span class="fn">findByIdempotencyKey</span>(key)
-            .<span class="fn">map</span>(TransferResponse::from)
-            .<span class="fn">orElseThrow</span>(() -&gt; e);
+    <span class="kw">return</span> transferRepo.findByIdempotencyKey(key)
+            .map(TransferResponse::from).orElseThrow(() -&gt; e);
 }</pre>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ======================================================================
-         SECONDARY BAND: API REFERENCE & TEST SUITE TABLES
-         ====================================================================== -->
-    <section class="tables-section band-secondary" id="api">
-      <div class="cv-column">
-        <div class="section-header">
-          <div class="section-eyebrow">API &amp; tests</div>
-          <h2 class="section-h2">
-            Endpoints and what the tests check.
-          </h2>
-          <p class="section-lead">
-            Errors come back as JSON. An unknown account is a 404. Not enough money, a missing header, the same account on both sides, or an amount of zero or less is a 400.
-          </p>
-        </div>
+  <!-- API & TESTS -->
+  <section class="band" id="api">
+    <div class="container">
+      <h2>API &amp; tests</h2>
+      <p>Errors come back as JSON. An unknown account is a 404. Not enough money, a missing header, the same account on both sides, or an amount of zero or less is a 400.</p>
 
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Endpoint</th>
-                <th>What it does</th>
-                <th>Body / Headers</th>
-                <th>Success</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>POST /accounts</code></td>
-                <td><strong>Create an account</strong></td>
-                <td><code>{"owner": "Alice", "initialBalanceCents": 10000}</code></td>
-                <td><code>201</code> + <code>Location</code></td>
-              </tr>
-              <tr>
-                <td><code>GET /accounts/{id}</code></td>
-                <td><strong>Get an account</strong> and its balance</td>
-                <td>Account id in path</td>
-                <td><code>200</code></td>
-              </tr>
-              <tr>
-                <td><code>POST /transfers</code></td>
-                <td><strong>Move money</strong> between two accounts</td>
-                <td>Needs <code>Idempotency-Key</code> header</td>
-                <td><code>201</code></td>
-              </tr>
-              <tr>
-                <td><code>GET /health</code></td>
-                <td><strong>Is it up</strong></td>
-                <td>None</td>
-                <td><code>200</code> <code>ok</code></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="tbl"><table>
+        <tr><th>Endpoint</th><th>Description</th><th>Success</th></tr>
+        <tr><td><code>POST /accounts</code></td><td>Create an account</td><td>201 + <code>Location</code></td></tr>
+        <tr><td><code>GET /accounts/{id}</code></td><td>Read an account and its balance</td><td>200</td></tr>
+        <tr><td><code>POST /transfers</code></td><td>Move money. Requires <code>Idempotency-Key</code></td><td>201</td></tr>
+        <tr><td><code>GET /health</code></td><td>Liveness check</td><td>200 <code>ok</code></td></tr>
+      </table></div>
 
-        <div class="table-grid-2col">
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>What went wrong</th>
-                  <th>Status code</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Unknown account id</td>
-                  <td><code>404 Not Found</code></td>
-                </tr>
-                <tr>
-                  <td>Not enough money in the sender's account</td>
-                  <td><code>400 Bad Request</code></td>
-                </tr>
-                <tr>
-                  <td>Missing <code>Idempotency-Key</code> header</td>
-                  <td><code>400 Bad Request</code></td>
-                </tr>
-                <tr>
-                  <td>Same account on both sides</td>
-                  <td><code>400 Bad Request</code></td>
-                </tr>
-                <tr>
-                  <td>Amount of zero or less</td>
-                  <td><code>400 Bad Request</code></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <h3>What the 24 tests check</h3>
+      <p>The concurrency and idempotency tests run against a real PostgreSQL container in GitHub Actions on every push.</p>
+      <div class="tbl"><table>
+        <tr><th>Property</th><th>Test</th></tr>
+        <tr><td>No lost updates</td><td><code>ConcurrentTransferIntegrationTest</code>: 50 transfers on a 16-thread pool</td></tr>
+        <tr><td>Total stays the same, no negative balances</td><td>Same class: 60 random transfers, 16 threads</td></tr>
+        <tr><td>One transfer per key</td><td><code>IdempotencyIntegrationTest</code>: 10 parallel requests, same key</td></tr>
+        <tr><td>Balances and ledger entries</td><td><code>TransferIntegrationTest</code>, <code>TransferServiceTest</code></td></tr>
+        <tr><td>Validation and errors</td><td>Controller tests</td></tr>
+      </table></div>
+    </div>
+  </section>
 
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Property</th>
-                  <th>Test</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>No lost updates</td>
-                  <td><code>ConcurrentTransferIntegrationTest</code>: 50 transfers on 16 threads</td>
-                </tr>
-                <tr>
-                  <td>Total stays the same, no negative balances</td>
-                  <td>Same class: 60 random transfers across 16 threads</td>
-                </tr>
-                <tr>
-                  <td>One transfer per key</td>
-                  <td><code>IdempotencyIntegrationTest</code>: 10 parallel requests, same key</td>
-                </tr>
-                <tr>
-                  <td>Balances and ledger entries</td>
-                  <td><code>TransferIntegrationTest</code>, <code>TransferServiceTest</code></td>
-                </tr>
-                <tr>
-                  <td>Validation and errors</td>
-                  <td>Controller tests for 400 and 404 cases</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         QUICKSTART / RUN LOCALLY CARDS
-         ====================================================================== -->
-    <section class="install-section" id="install">
-      <div class="cv-column">
-        <div class="section-header">
-          <div class="section-eyebrow">Run it</div>
-          <h2 class="section-h2">
-            Try it on your machine.
-          </h2>
-          <p class="section-lead">
-            You need Docker and Java 21. Start Postgres with Docker Compose, run the app, and send a transfer.
-          </p>
-        </div>
-
-        <div class="install-cards-grid">
-          <div class="install-card">
-            <div>
-              <h3>1. Start Postgres &amp; the app</h3>
-              <p><code>docker compose up -d</code> starts Postgres in the background, and <code>./mvnw spring-boot:run</code> starts the server on port 8080.</p>
-            </div>
-            <div class="cmd-stack">
-              <div class="cmd-box">
-                <div class="cmd-box-text"><span class="cmd-box-prompt">$</span><span id="qs1">docker compose up -d</span></div>
-                <button class="btn-copy" data-copy="qs1">Copy</button>
-              </div>
-              <div class="cmd-box">
-                <div class="cmd-box-text"><span class="cmd-box-prompt">$</span><span id="qs2">./mvnw spring-boot:run</span></div>
-                <button class="btn-copy" data-copy="qs2">Copy</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="install-card">
-            <div>
-              <h3>2. Create an account &amp; send money</h3>
-              <p>Run that second command twice. The second time you get the same transfer back and no extra money moves.</p>
-            </div>
-            <div class="cmd-stack">
-              <div class="cmd-box">
-                <div class="cmd-box-text"><span class="cmd-box-prompt">$</span><span id="qs3">curl -X POST http://localhost:8080/accounts -H "Content-Type: application/json" -d '{"owner": "Alice", "initialBalanceCents": 10000}'</span></div>
-                <button class="btn-copy" data-copy="qs3">Copy</button>
-              </div>
-              <div class="cmd-box">
-                <div class="cmd-box-text"><span class="cmd-box-prompt">$</span><span id="qs4">curl -X POST http://localhost:8080/transfers -H "Content-Type: application/json" -H "Idempotency-Key: 7f3c1e9a-0001" -d '{"fromAccountId": 1, "toAccountId": 2, "amountCents": 2500}'</span></div>
-                <button class="btn-copy" data-copy="qs4">Copy</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="install-card">
-            <div>
-              <h3>3. Run the 24 tests</h3>
-              <p>Runs the full test suite against Postgres, including the 16-thread concurrency tests and idempotency checks.</p>
-            </div>
-            <div class="cmd-stack">
-              <div class="cmd-box">
-                <div class="cmd-box-text"><span class="cmd-box-prompt">$</span><span id="qs5">./mvnw clean test</span></div>
-                <button class="btn-copy" data-copy="qs5">Copy</button>
-              </div>
-              <div class="cmd-box">
-                <div class="cmd-box-text"><span class="cmd-box-prompt">$</span><span id="qs6">curl -i http://localhost:8080/health</span></div>
-                <button class="btn-copy" data-copy="qs6">Copy</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ========================================================================
-       MINIMAL FOOTER
-       ======================================================================== -->
-  <footer class="site-footer">
-    <div class="cv-column">
-      <div class="footer-grid">
-        <div>
-          <a class="brand-logo" href="#">
-            <svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true">
-              <rect width="32" height="32" rx="7" fill="#11231b" stroke="#294d3b" stroke-width="1.5"/>
-              <path d="M9 12H23M23 12L19 8M23 12L19 16" stroke="#34d399" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-              <path d="M23 20H9M9 20L13 16M9 20L13 24" stroke="#ecf5f0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            </svg>
-            <span>Ledger Service</span>
-          </a>
-          <p class="footer-brand-desc">
-            A small banking API built with Java 21, Spring Boot, and PostgreSQL to learn how money moves safely in a database.
-          </p>
-        </div>
-
-        <div class="footer-col">
-          <h4>On this page</h4>
-          <ul>
-            <li><a href="#api-showcase">API Commands</a></li>
-            <li><a href="#demo">Problems &amp; Fixes</a></li>
-            <li><a href="#features">What I Built</a></li>
-            <li><a href="#pipeline">How It Works</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Links</h4>
-          <ul>
-            <li><a href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener">GitHub Repo</a></li>
-            <li><a href="#api">Endpoints &amp; Tests</a></li>
-            <li><a href="#install">Run It Locally</a></li>
-            <li><a href="https://lakshman-codes.github.io" target="_blank" rel="noopener">My Website</a></li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <span>MIT License</span>
-        <a href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener">github.com/LaxExe/ledger-service</a>
+  <!-- RUN IT -->
+  <section id="run">
+    <div class="container">
+      <h2>Run it</h2>
+      <p>You need Docker and Java 21. <code>docker compose up -d</code> starts Postgres, then <code>./mvnw spring-boot:run</code> starts the app. To run the tests use <code>./mvnw clean test</code> with the database running.</p>
+      <div class="cmd-list">
+        <div class="cmd"><div class="t"><span class="p">$</span><span id="c3">./mvnw clean test</span></div><button class="copy" data-t="c3">Copy</button></div>
       </div>
     </div>
+  </section>
+</main>
+
+<div class="container">
+  <footer>
+    <span>MIT License</span>
+    <a href="https://github.com/LaxExe/ledger-service" target="_blank" rel="noopener">github.com/LaxExe/ledger-service</a>
   </footer>
+</div>
 
-  <!-- ========================================================================
-       INTERACTIVE SCRIPTS (Theme, Copy, API Console Tabs, Concurrency Simulator)
-       ======================================================================== -->
-  <script>
-    // 1. Theme toggle (Defaults to dark forest green)
-    const root = document.documentElement;
-    const savedTheme = localStorage.getItem('ledger-theme');
-    if (savedTheme) {
-      root.dataset.theme = savedTheme;
-    } else {
-      root.dataset.theme = 'dark';
-    }
-    document.getElementById('themeToggle').onclick = () => {
-      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
-      localStorage.setItem('ledger-theme', next);
-    };
+<script>
+  // Theme: default to light mode
+  const root = document.documentElement;
+  const saved = localStorage.getItem('ledger-light-pref');
+  if (saved === 'dark') root.dataset.theme = 'dark';
+  document.getElementById('theme').onclick = () => {
+    const n = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    if (n === 'dark') root.dataset.theme = 'dark';
+    else delete root.dataset.theme;
+    localStorage.setItem('ledger-light-pref', n);
+  };
 
-    // 2. Copy buttons
-    document.querySelectorAll('[data-copy]').forEach(btn => {
-      btn.onclick = () => {
-        const target = document.getElementById(btn.dataset.copy);
-        if (!target) return;
-        navigator.clipboard.writeText(target.textContent);
-        const orig = btn.textContent;
-        btn.textContent = 'Copied';
-        setTimeout(() => { btn.textContent = orig; }, 1200);
-      };
-    });
+  // Copy buttons
+  document.querySelectorAll('.copy[data-t]').forEach(b => b.onclick = () => {
+    navigator.clipboard.writeText(document.getElementById(b.dataset.t).textContent);
+    b.textContent = 'Copied';
+    setTimeout(() => b.textContent = 'Copy', 1200);
+  });
 
-    // 3. Hero Interactive API Command Console
-    const API_EXAMPLES = [
-      {
-        label: 'Command - POST /accounts',
-        cmd: `curl -X POST http://localhost:8080/accounts \\
+  // API command tabs
+  const API_CMDS = [
+    {
+      note: 'Creates an account with 10000 cents ($100.00)',
+      status: '201 Created',
+      req: `curl -X POST http://localhost:8080/accounts \\
   -H "Content-Type: application/json" \\
   -d '{"owner": "Alice", "initialBalanceCents": 10000}'`,
-        reqNote: 'Creates an account for Alice with 10000 cents ($100.00).',
-        reqTag: 'POST /accounts',
-        status: 'HTTP/1.1 201 Created',
-        isError: false,
-        res: `Location: /accounts/1
-Content-Type: application/json
-
-{
+      res: `{
   "id": 1,
   "owner": "Alice",
   "balanceCents": 10000,
-  "createdAt": "2026-11-09T02:14:10.114Z"
-}`,
-        resNote: 'Saved in the accounts table. Amounts are whole cents (a Long).',
-        invariant: 'No decimal rounding'
-      },
-      {
-        label: 'Command - POST /transfers',
-        cmd: `curl -X POST http://localhost:8080/transfers \\
+  "createdAt": "2026-11-09T02:14:10Z"
+}`
+    },
+    {
+      note: 'Moves 2500 cents ($25.00) from account 1 to account 2',
+      status: '201 Created',
+      req: `curl -X POST http://localhost:8080/transfers \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: 7f3c1e9a-0001" \\
   -d '{"fromAccountId": 1, "toAccountId": 2, "amountCents": 2500}'`,
-        reqNote: 'Locks accounts 1 and 2, then moves 2500 cents ($25.00) from Alice to Bob.',
-        reqTag: 'Needs Idempotency-Key header',
-        status: 'HTTP/1.1 201 Created',
-        isError: false,
-        res: `{
+      res: `{
   "transferId": 1,
   "fromAccountId": 1,
   "toAccountId": 2,
   "amountCents": 2500,
-  "idempotencyKey": "7f3c1e9a-0001",
-  "createdAt": "2026-11-09T02:15:02.408Z"
-}
-
-# Also saves two rows in ledger_entries:
-# account 1: -2500 (debit)
-# account 2: +2500 (credit)`,
-        resNote: 'Alice now has 7500 cents ($75.00) and Bob has 12500 cents ($125.00).',
-        invariant: '-2500 + 2500 = 0'
-      },
-      {
-        label: 'Command - Running the exact same transfer twice',
-        cmd: `curl -X POST http://localhost:8080/transfers \\
+  "idempotencyKey": "7f3c1e9a-0001"
+}`
+    },
+    {
+      note: 'Running the exact same command a second time returns the same transfer',
+      status: '201 Created (no extra money moved)',
+      req: `curl -X POST http://localhost:8080/transfers \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: 7f3c1e9a-0001" \\
   -d '{"fromAccountId": 1, "toAccountId": 2, "amountCents": 2500}'`,
-        reqNote: 'Run that second command twice. You get the same transfer back and no extra money moves.',
-        reqTag: 'Same Idempotency-Key',
-        status: 'HTTP/1.1 201 Created (existing transfer)',
-        isError: false,
-        res: `{
+      res: `{
   "transferId": 1,
   "fromAccountId": 1,
   "toAccountId": 2,
   "amountCents": 2500,
-  "idempotencyKey": "7f3c1e9a-0001",
-  "createdAt": "2026-11-09T02:15:02.408Z"
-}
-
-# Nothing new is inserted. Alice stays at 7500 cents.`,
-        resNote: 'The server sees 7f3c1e9a-0001 is already in the database and stops early.',
-        invariant: 'Charged once'
-      },
-      {
-        label: 'Command - GET /accounts/1',
-        cmd: `curl -i http://localhost:8080/accounts/1`,
-        reqNote: 'Checks Alice\'s account after the $25.00 transfer.',
-        reqTag: 'GET /accounts/{id}',
-        status: 'HTTP/1.1 200 OK',
-        isError: false,
-        res: `{
+  "idempotencyKey": "7f3c1e9a-0001"
+}`
+    },
+    {
+      note: 'Reads Alice\'s updated balance (7500 cents)',
+      status: '200 OK',
+      req: `curl -i http://localhost:8080/accounts/1`,
+      res: `{
   "id": 1,
   "owner": "Alice",
   "balanceCents": 7500,
-  "createdAt": "2026-11-09T02:14:10.114Z"
-}`,
-        resNote: '10000 starting cents minus the 2500-cent transfer leaves 7500 cents.',
-        invariant: 'Matches ledger entries'
-      },
-      {
-        label: 'Command - Not enough money (400)',
-        cmd: `curl -X POST http://localhost:8080/transfers \\
-  -H "Content-Type: application/json" \\
-  -H "Idempotency-Key: 7f3c1e9a-9999" \\
-  -d '{"fromAccountId": 1, "toAccountId": 2, "amountCents": 999999}'`,
-        reqNote: 'Trying to send more than Alice has returns a 400 and rolls back the transaction.',
-        reqTag: 'Error response',
-        status: 'HTTP/1.1 400 Bad Request',
-        isError: true,
-        res: `{
-  "error": "Insufficient funds",
-  "message": "Account 1 has 7500 cents, cannot transfer 999999 cents",
-  "status": 400
-}
-
-# Transaction rolls back and both accounts stay untouched.`,
-        resNote: 'Errors come back as JSON. Unknown account is a 404; bad input or low balance is a 400.',
-        invariant: 'Nothing changed'
-      }
-    ];
-
-    const apiReqLabel = document.getElementById('apiReqLabel');
-    const apiReqCode = document.getElementById('apiReqCode');
-    const apiReqNote = document.getElementById('apiReqNote');
-    const apiReqTag = document.getElementById('apiReqTag');
-    const apiResStatus = document.getElementById('apiResStatus');
-    const apiResCode = document.getElementById('apiResCode');
-    const apiResNote = document.getElementById('apiResNote');
-    const apiResInvariant = document.getElementById('apiResInvariant');
-    const apiTabBtns = [...document.querySelectorAll('[data-api-tab]')];
-    let currentApiIdx = 0;
-
-    function renderApiTab(idx) {
-      currentApiIdx = idx;
-      const item = API_EXAMPLES[idx];
-      apiTabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
-      apiReqLabel.textContent = item.label;
-      apiReqCode.textContent = item.cmd;
-      apiReqNote.textContent = item.reqNote;
-      apiReqTag.textContent = item.reqTag;
-      apiResStatus.textContent = item.status;
-      apiResStatus.classList.toggle('is-error', item.isError);
-      apiResCode.textContent = item.res;
-      apiResNote.textContent = item.resNote;
-      apiResInvariant.textContent = item.invariant;
+  "createdAt": "2026-11-09T02:14:10Z"
+}`
     }
+  ];
 
-    apiTabBtns.forEach(btn => {
-      btn.onclick = () => renderApiTab(Number(btn.dataset.apiTab));
-    });
+  let curApi = 0;
+  const apiTabs = [...document.querySelectorAll('.api-tab')];
+  function renderApi(i) {
+    curApi = i;
+    apiTabs.forEach((t, idx) => t.classList.toggle('active', idx === i));
+    document.getElementById('apiNote').textContent = API_CMDS[i].note;
+    document.getElementById('apiStatus').textContent = API_CMDS[i].status;
+    document.getElementById('apiReq').textContent = API_CMDS[i].req;
+    document.getElementById('apiRes').textContent = API_CMDS[i].res;
+  }
+  apiTabs.forEach((t, i) => t.onclick = () => renderApi(i));
+  document.getElementById('copyApiBtn').onclick = function() {
+    navigator.clipboard.writeText(API_CMDS[curApi].req);
+    this.textContent = 'Copied';
+    setTimeout(() => this.textContent = 'Copy curl', 1200);
+  };
+  renderApi(0);
 
-    document.getElementById('apiCopyBtn').onclick = function() {
-      navigator.clipboard.writeText(API_EXAMPLES[currentApiIdx].cmd);
-      this.textContent = 'Copied';
-      setTimeout(() => { this.textContent = 'Copy command'; }, 1200);
-    };
-
-    renderApiTab(0);
-
-    // 4. Concurrency & Failure Simulator (Original human walkthrough wording)
-    const SCENARIOS = [
-      {
-        name: 'Lost updates',
-        fixTitle: 'Implementing pessimistic row lock',
-        fixCode: 'AccountRepository.findByIdForUpdate -> select ... for update',
-        problem: {
-          badge: 'Problem: no lock',
-          title: 'Two withdrawals at the same time, no lock',
-          intro: 'Alice has $50. Two requests each want to take $1 out, and they arrive together.',
-          state: ['Alice\'s balance'],
-          steps: [
-            { who: 'start', t: 'Nothing has happened yet.', s: ['$50'] },
-            { who: 'r1', t: 'Request 1 reads Alice\'s balance and sees $50.', s: ['$50'] },
-            { who: 'r2', t: 'Request 2 reads Alice\'s balance too. Request 1 hasn\'t saved anything yet, so it also sees $50.', s: ['$50'] },
-            { who: 'r1', t: 'Request 1 works out 50 - 1 = 49 and saves $49.', s: ['$49'] },
-            { who: 'r2', t: 'Request 2 works out 50 - 1 = 49, using the old number it read earlier, and saves $49.', s: ['$49'] },
-            { who: 'end', tone: 'bad', t: 'Two $1 withdrawals went through, but Alice only lost $1. It should say $48. One dollar disappeared.' }
-          ]
-        },
-        fix: {
-          badge: 'Fix: row lock',
-          title: 'The same two withdrawals, with a row lock',
-          intro: 'Now a request locks Alice\'s row before reading her balance (select ... for update).',
-          state: ['Alice\'s balance', 'Lock on Alice'],
-          steps: [
-            { who: 'start', t: 'Nothing has happened yet.', s: ['$50', 'free'] },
-            { who: 'r1', t: 'Request 1 asks for the lock on Alice and gets it. It reads $50.', s: ['$50', 'Request 1'] },
-            { who: 'r2', t: 'Request 2 asks for the same lock. It is taken, so Request 2 waits.', s: ['$50', 'Request 1 (Request 2 waiting)'] },
-            { who: 'r1', t: 'Request 1 saves $49, finishes and releases the lock.', s: ['$49', 'free'] },
-            { who: 'r2', t: 'Request 2 finally gets the lock. Now it reads $49, the updated balance.', s: ['$49', 'Request 2'] },
-            { who: 'r2', t: 'Request 2 saves $48 and releases the lock.', s: ['$48', 'free'] },
-            { who: 'end', tone: 'good', t: 'Alice has $48, which is right. The requests took turns instead of overlapping.' }
-          ]
-        }
+  // Walkthrough scenarios
+  const SCENARIOS = [
+    {
+      name: 'Lost updates',
+      fixTitle: 'Implementing pessimistic row lock',
+      fixCode: 'AccountRepository.findByIdForUpdate -> select ... for update',
+      problem: {
+        badge: 'Problem: no lock',
+        title: 'Two withdrawals at the same time, no lock',
+        intro: 'Alice has $50. Two requests each want to take $1 out, and they arrive together.',
+        state: ['Alice\'s balance'],
+        steps: [
+          { who: 'start', t: 'Nothing has happened yet.', s: ['$50'] },
+          { who: 'r1', t: 'Request 1 reads Alice\'s balance and sees $50.', s: ['$50'] },
+          { who: 'r2', t: 'Request 2 reads Alice\'s balance too. Request 1 hasn\'t saved anything yet, so it also sees $50.', s: ['$50'] },
+          { who: 'r1', t: 'Request 1 works out 50 - 1 = 49 and saves $49.', s: ['$49'] },
+          { who: 'r2', t: 'Request 2 works out 50 - 1 = 49, using the old number it read earlier, and saves $49.', s: ['$49'] },
+          { who: 'end', tone: 'bad', t: 'Two $1 withdrawals went through, but Alice only lost $1. It should say $48. One dollar disappeared.' }
+        ]
       },
-      {
-        name: 'Deadlock cycles',
-        fixTitle: 'Implementing ordered lock acquisition',
-        fixCode: 'Math.min(fromId, toId) -> always lock lower account id first',
-        problem: {
-          badge: 'Problem: deadlock',
-          title: 'Two transfers in opposite directions',
-          intro: 'Request 1 sends $10 from Alice to Bob. Request 2 sends $5 from Bob to Alice. Each locks the sender first.',
-          state: ['Lock on Alice', 'Lock on Bob'],
-          steps: [
-            { who: 'start', t: 'Nothing has happened yet.', s: ['free', 'free'] },
-            { who: 'r1', t: 'Request 1 locks Alice, because she is the sender.', s: ['Request 1', 'free'] },
-            { who: 'r2', t: 'Request 2 locks Bob, because he is its sender.', s: ['Request 1', 'Request 2'] },
-            { who: 'r1', t: 'Request 1 now needs Bob\'s lock. Request 2 has it, so Request 1 waits.', s: ['Request 1', 'Request 2'] },
-            { who: 'r2', t: 'Request 2 now needs Alice\'s lock. Request 1 has it, so Request 2 waits.', s: ['Request 1', 'Request 2'] },
-            { who: 'end', tone: 'bad', t: 'Each request is waiting on the other forever. PostgreSQL has to abort one with an error.' }
-          ]
-        },
-        fix: {
-          badge: 'Fix: ordered locks',
-          title: 'The same transfers, always locking the lowest id first',
-          intro: 'Alice is account 1 and Bob is account 2. Both requests must lock account 1 before account 2.',
-          state: ['Lock on Alice (1)', 'Lock on Bob (2)'],
-          steps: [
-            { who: 'start', t: 'Nothing has happened yet.', s: ['free', 'free'] },
-            { who: 'r1', t: 'Request 1 locks Alice (id 1) first.', s: ['Request 1', 'free'] },
-            { who: 'r2', t: 'Request 2 also tries to lock Alice (id 1) first, even though Bob is sending. She is taken, so it waits.', s: ['Request 1', 'free'] },
-            { who: 'r1', t: 'Request 1 locks Bob, moves the $10, and releases both locks.', s: ['free', 'free'] },
-            { who: 'r2', t: 'Request 2 gets Alice, then Bob, moves its $5, and finishes.', s: ['Request 2', 'Request 2'] },
-            { who: 'end', tone: 'good', t: 'Both transfers finished cleanly because everyone acquires locks in the exact same order.' }
-          ]
-        }
-      },
-      {
-        name: 'Duplicate retries',
-        fixTitle: 'Implementing Idempotency-Key lookup',
-        fixCode: 'transferRepository.findByIdempotencyKey(key)',
-        problem: {
-          badge: 'Problem: retry without key',
-          title: 'A network timeout triggers a retry',
-          intro: 'A client sends "pay Bob $25". The server completes it, but the response drops on the network.',
-          state: ['Alice\'s balance', 'Transfers saved'],
-          steps: [
-            { who: 'start', t: 'Alice has $100 and nothing has been sent.', s: ['$100', '0'] },
-            { who: 'r1', t: 'The client sends: pay Bob $25.', s: ['$100', '0'] },
-            { who: 'db', t: 'The server moves the money and saves the transfer.', s: ['$75', '1'] },
-            { who: 'db', t: 'The reply is lost in the network. The client never hears back.', s: ['$75', '1'] },
-            { who: 'r1', t: 'The client times out and sends the exact same request again.', s: ['$75', '1'] },
-            { who: 'db', t: 'The server treats it as a brand new transfer and moves $25 again.', s: ['$50', '2'] },
-            { who: 'end', tone: 'bad', t: 'Alice was charged $50 for a single $25 payment.' }
-          ]
-        },
-        fix: {
-          badge: 'Fix: idempotency key',
-          title: 'The same retry, with an Idempotency-Key header',
-          intro: 'The client attaches Idempotency-Key: abc-123 and reuses that key when retrying.',
-          state: ['Alice\'s balance', 'Transfers saved'],
-          steps: [
-            { who: 'start', t: 'Alice has $100 and nothing has been sent.', s: ['$100', '0'] },
-            { who: 'r1', t: 'The client sends: pay Bob $25, key abc-123.', s: ['$100', '0'] },
-            { who: 'db', t: 'The server moves the money and saves the transfer with key abc-123.', s: ['$75', '1'] },
-            { who: 'db', t: 'The reply is lost in the network.', s: ['$75', '1'] },
-            { who: 'r1', t: 'The client retries with the same key, abc-123.', s: ['$75', '1'] },
-            { who: 'db', t: 'The server finds abc-123 in the database and returns the saved transfer without moving money.', s: ['$75', '1'] },
-            { who: 'end', tone: 'good', t: 'Alice was charged once, and the client got its confirmation.' }
-          ]
-        }
-      },
-      {
-        name: 'Same-instant duplicates',
-        fixTitle: 'Implementing unique constraint recovery',
-        fixCode: 'catch (DataIntegrityViolationException) -> return winner row',
-        problem: {
-          badge: 'Problem: check-then-act race',
-          title: 'Two identical requests arrive at the exact same millisecond',
-          intro: 'If two copies with key abc-123 arrive together, a simple lookup check before inserting isn\'t enough.',
-          state: ['Alice\'s balance', 'Transfers saved'],
-          steps: [
-            { who: 'start', t: 'Alice has $100. Two identical requests with key abc-123 arrive together.', s: ['$100', '0'] },
-            { who: 'r1', t: 'Request 1 checks if abc-123 exists. Not yet, so it proceeds.', s: ['$100', '0'] },
-            { who: 'r2', t: 'Request 2 also checks if abc-123 exists. Request 1 hasn\'t committed yet, so Request 2 also proceeds.', s: ['$100', '0'] },
-            { who: 'r1', t: 'Request 1 debits $25 and inserts a transfer.', s: ['$75', '1'] },
-            { who: 'r2', t: 'Without a unique database constraint, Request 2 also debits $25 and inserts a second transfer.', s: ['$50', '2'] },
-            { who: 'end', tone: 'bad', t: 'Both requests slipped past the application check and Alice was charged twice.' }
-          ]
-        },
-        fix: {
-          badge: 'Fix: unique constraint',
-          title: 'Database unique constraint catches the race',
-          intro: 'The transfers table enforces a unique constraint on idempotency_key, and the service catches the collision.',
-          state: ['Alice\'s balance', 'Transfers saved'],
-          steps: [
-            { who: 'start', t: 'Alice has $100. Both requests with key abc-123 arrive at once.', s: ['$100', '0'] },
-            { who: 'r1', t: 'Request 1 checks for abc-123, sees nothing, and starts.', s: ['$100', '0'] },
-            { who: 'r2', t: 'Request 2 also checks for abc-123, sees nothing, and starts.', s: ['$100', '0'] },
-            { who: 'r1', t: 'Request 1 saves its transfer with key abc-123 first.', s: ['$75', '1'] },
-            { who: 'r2', t: 'Request 2 tries to insert key abc-123. PostgreSQL rejects it with a unique constraint error and rolls back Request 2.', s: ['$75', '1'] },
-            { who: 'r2', t: 'TransferService catches DataIntegrityViolationException, queries key abc-123, and returns Request 1\'s transfer.', s: ['$75', '1'] },
-            { who: 'end', tone: 'good', t: 'Only one transfer was committed and both callers received the same result.' }
-          ]
-        }
-      },
-      {
-        name: 'Rounding & balance drift',
-        fixTitle: 'Implementing integer cents & double-entry ledger',
-        fixCode: 'Long amountCents + paired LedgerEntry(-amount, +amount)',
-        problem: {
-          badge: 'Problem: floats & single column',
-          title: 'Floating-point math and untracked balance updates',
-          intro: 'Using double for dollars and updating balances in place without ledger entries.',
-          state: ['Alice', 'Bob', 'Audit sum'],
-          steps: [
-            { who: 'start', t: 'Alice has $10.00, Bob has $0.00.', s: ['$10.00', '$0.00', 'none'] },
-            { who: 'r1', t: 'Three transfers of $0.10 run using floating-point doubles (0.1 + 0.2 = 0.30000000000000004).', s: ['$9.70', '$0.30000000000000004', 'none'] },
-            { who: 'db', t: 'Balances are overwritten directly on the accounts table with no record of individual debits or credits.', s: ['$9.70', '$0.30000000000000004', 'none'] },
-            { who: 'end', tone: 'bad', t: 'Fractional rounding errors accumulate and there is no audit trail to verify where money came from.' }
-          ]
-        },
-        fix: {
-          badge: 'Fix: integer cents & double-entry',
-          title: 'Whole cents in a Long and paired debit/credit entries',
-          intro: 'All amounts are integer cents, and every transfer writes two immutable ledger_entries rows.',
-          state: ['Alice (cents)', 'Bob (cents)', 'Ledger sum'],
-          steps: [
-            { who: 'start', t: 'Alice has 1000 cents ($10.00), Bob has 0 cents.', s: ['1000', '0', '0'] },
-            { who: 'r1', t: 'Transfer 30 cents from Alice to Bob.', s: ['970', '30', '0'] },
-            { who: 'db', t: 'Insert debit entry (-30) for Alice and credit entry (+30) for Bob.', s: ['970', '30', '-30 + 30 = 0'] },
-            { who: 'end', tone: 'good', t: 'Exact integer math with zero rounding error, and every cent is accounted for in ledger_entries.' }
-          ]
-        }
+      fix: {
+        badge: 'Fix: row lock',
+        title: 'The same two withdrawals, with a row lock',
+        intro: 'Now a request locks Alice\'s row before reading her balance (select ... for update).',
+        state: ['Alice\'s balance', 'Lock on Alice'],
+        steps: [
+          { who: 'start', t: 'Nothing has happened yet.', s: ['$50', 'free'] },
+          { who: 'r1', t: 'Request 1 asks for the lock on Alice and gets it. It reads $50.', s: ['$50', 'Request 1'] },
+          { who: 'r2', t: 'Request 2 asks for the same lock. It is taken, so Request 2 waits.', s: ['$50', 'Request 1 (Request 2 waiting)'] },
+          { who: 'r1', t: 'Request 1 saves $49, finishes and releases the lock.', s: ['$49', 'free'] },
+          { who: 'r2', t: 'Request 2 finally gets the lock. Now it reads $49, the updated balance.', s: ['$49', 'Request 2'] },
+          { who: 'r2', t: 'Request 2 saves $48 and releases the lock.', s: ['$48', 'free'] },
+          { who: 'end', tone: 'good', t: 'Alice has $48, which is right. The requests took turns instead of overlapping.' }
+        ]
       }
-    ];
-
-    const WHO = {
-      start: ['Setup', ''],
-      r1: ['Request 1', 'r1'],
-      r2: ['Request 2', 'r2'],
-      db: ['Server', ''],
-      end: ['Result', '']
-    };
-
-    const stepsEl = document.getElementById('steps');
-    const stateEl = document.getElementById('state');
-    const backB = document.getElementById('back');
-    const nextB = document.getElementById('next');
-    const playB = document.getElementById('playBtn');
-    const modeB = document.getElementById('modeToggle');
-    const progressBar = document.getElementById('progressBar');
-    const caseBox = document.getElementById('caseBox');
-    const fixBanner = document.getElementById('fixBanner');
-    const fixBannerTitle = document.getElementById('fixBannerTitle');
-    const fixBannerCode = document.getElementById('fixBannerCode');
-    const caseBadge = document.getElementById('caseBadge');
-    const probRows = [...document.querySelectorAll('.prob-row')];
-    const probPills = [...document.querySelectorAll('[data-prob-pill]')];
-
-    let curProb = 0, phase = 'problem', step = 0, playTimer = null, bannerTimer = null;
-
-    function activeCase() {
-      return SCENARIOS[curProb][phase];
+    },
+    {
+      name: 'Deadlock cycles',
+      fixTitle: 'Implementing ordered lock acquisition',
+      fixCode: 'Math.min(fromId, toId) -> always lock lower account id first',
+      problem: {
+        badge: 'Problem: deadlock',
+        title: 'Two transfers in opposite directions',
+        intro: 'Request 1 sends $10 from Alice to Bob. Request 2 sends $5 from Bob to Alice. Each locks the sender first.',
+        state: ['Lock on Alice', 'Lock on Bob'],
+        steps: [
+          { who: 'start', t: 'Nothing has happened yet.', s: ['free', 'free'] },
+          { who: 'r1', t: 'Request 1 locks Alice, because she is the sender.', s: ['Request 1', 'free'] },
+          { who: 'r2', t: 'Request 2 locks Bob, because he is its sender.', s: ['Request 1', 'Request 2'] },
+          { who: 'r1', t: 'Request 1 now needs Bob\'s lock. Request 2 has it, so Request 1 waits.', s: ['Request 1', 'Request 2'] },
+          { who: 'r2', t: 'Request 2 now needs Alice\'s lock. Request 1 has it, so Request 2 waits.', s: ['Request 1', 'Request 2'] },
+          { who: 'end', tone: 'bad', t: 'Each request is waiting on the other forever. PostgreSQL has to abort one with an error.' }
+        ]
+      },
+      fix: {
+        badge: 'Fix: ordered locks',
+        title: 'The same transfers, always locking the lowest id first',
+        intro: 'Alice is account 1 and Bob is account 2. Both requests must lock account 1 before account 2.',
+        state: ['Lock on Alice (1)', 'Lock on Bob (2)'],
+        steps: [
+          { who: 'start', t: 'Nothing has happened yet.', s: ['free', 'free'] },
+          { who: 'r1', t: 'Request 1 locks Alice (id 1) first.', s: ['Request 1', 'free'] },
+          { who: 'r2', t: 'Request 2 also tries to lock Alice (id 1) first, even though Bob is sending. She is taken, so it waits.', s: ['Request 1', 'free'] },
+          { who: 'r1', t: 'Request 1 locks Bob, moves the $10, and releases both locks.', s: ['free', 'free'] },
+          { who: 'r2', t: 'Request 2 gets Alice, then Bob, moves its $5, and finishes.', s: ['Request 2', 'Request 2'] },
+          { who: 'end', tone: 'good', t: 'Both transfers finished cleanly because everyone acquires locks in the exact same order.' }
+        ]
+      }
+    },
+    {
+      name: 'Duplicate retries',
+      fixTitle: 'Implementing Idempotency-Key lookup',
+      fixCode: 'transferRepository.findByIdempotencyKey(key)',
+      problem: {
+        badge: 'Problem: retry without key',
+        title: 'A network timeout triggers a retry',
+        intro: 'A client sends "pay Bob $25". The server completes it, but the response drops on the network.',
+        state: ['Alice\'s balance', 'Transfers saved'],
+        steps: [
+          { who: 'start', t: 'Alice has $100 and nothing has been sent.', s: ['$100', '0'] },
+          { who: 'r1', t: 'The client sends: pay Bob $25.', s: ['$100', '0'] },
+          { who: 'db', t: 'The server moves the money and saves the transfer.', s: ['$75', '1'] },
+          { who: 'db', t: 'The reply is lost in the network. The client never hears back.', s: ['$75', '1'] },
+          { who: 'r1', t: 'The client times out and sends the exact same request again.', s: ['$75', '1'] },
+          { who: 'db', t: 'The server treats it as a brand new transfer and moves $25 again.', s: ['$50', '2'] },
+          { who: 'end', tone: 'bad', t: 'Alice was charged $50 for a single $25 payment.' }
+        ]
+      },
+      fix: {
+        badge: 'Fix: idempotency key',
+        title: 'The same retry, with an Idempotency-Key header',
+        intro: 'The client attaches Idempotency-Key: abc-123 and reuses that key when retrying.',
+        state: ['Alice\'s balance', 'Transfers saved'],
+        steps: [
+          { who: 'start', t: 'Alice has $100 and nothing has been sent.', s: ['$100', '0'] },
+          { who: 'r1', t: 'The client sends: pay Bob $25, key abc-123.', s: ['$100', '0'] },
+          { who: 'db', t: 'The server moves the money and saves the transfer with key abc-123.', s: ['$75', '1'] },
+          { who: 'db', t: 'The reply is lost in the network.', s: ['$75', '1'] },
+          { who: 'r1', t: 'The client retries with the same key, abc-123.', s: ['$75', '1'] },
+          { who: 'db', t: 'The server finds abc-123 in the database and returns the saved transfer without moving money.', s: ['$75', '1'] },
+          { who: 'end', tone: 'good', t: 'Alice was charged once, and the client got its confirmation.' }
+        ]
+      }
+    },
+    {
+      name: 'Same-instant duplicates',
+      fixTitle: 'Implementing unique constraint recovery',
+      fixCode: 'catch (DataIntegrityViolationException) -> return winner row',
+      problem: {
+        badge: 'Problem: check-then-act race',
+        title: 'Two identical requests arrive at the exact same millisecond',
+        intro: 'If two copies with key abc-123 arrive together, a simple lookup check before inserting isn\'t enough.',
+        state: ['Alice\'s balance', 'Transfers saved'],
+        steps: [
+          { who: 'start', t: 'Alice has $100. Two identical requests with key abc-123 arrive together.', s: ['$100', '0'] },
+          { who: 'r1', t: 'Request 1 checks if abc-123 exists. Not yet, so it proceeds.', s: ['$100', '0'] },
+          { who: 'r2', t: 'Request 2 also checks if abc-123 exists. Request 1 hasn\'t committed yet, so Request 2 also proceeds.', s: ['$100', '0'] },
+          { who: 'r1', t: 'Request 1 debits $25 and inserts a transfer.', s: ['$75', '1'] },
+          { who: 'r2', t: 'Without a unique database constraint, Request 2 also debits $25 and inserts a second transfer.', s: ['$50', '2'] },
+          { who: 'end', tone: 'bad', t: 'Both requests slipped past the application check and Alice was charged twice.' }
+        ]
+      },
+      fix: {
+        badge: 'Fix: unique constraint',
+        title: 'Database unique constraint catches the race',
+        intro: 'The transfers table enforces a unique constraint on idempotency_key, and the service catches the collision.',
+        state: ['Alice\'s balance', 'Transfers saved'],
+        steps: [
+          { who: 'start', t: 'Alice has $100. Both requests with key abc-123 arrive at once.', s: ['$100', '0'] },
+          { who: 'r1', t: 'Request 1 checks for abc-123, sees nothing, and starts.', s: ['$100', '0'] },
+          { who: 'r2', t: 'Request 2 also checks for abc-123, sees nothing, and starts.', s: ['$100', '0'] },
+          { who: 'r1', t: 'Request 1 saves its transfer with key abc-123 first.', s: ['$75', '1'] },
+          { who: 'r2', t: 'Request 2 tries to insert key abc-123. PostgreSQL rejects it with a unique constraint error and rolls back Request 2.', s: ['$75', '1'] },
+          { who: 'r2', t: 'TransferService catches DataIntegrityViolationException, queries key abc-123, and returns Request 1\'s transfer.', s: ['$75', '1'] },
+          { who: 'end', tone: 'good', t: 'Only one transfer was committed and both callers received the same result.' }
+        ]
+      }
+    },
+    {
+      name: 'Rounding & balance drift',
+      fixTitle: 'Implementing integer cents & double-entry ledger',
+      fixCode: 'Long amountCents + paired LedgerEntry(-amount, +amount)',
+      problem: {
+        badge: 'Problem: floats & single column',
+        title: 'Floating-point math and untracked balance updates',
+        intro: 'Using double for dollars and updating balances in place without ledger entries.',
+        state: ['Alice', 'Bob', 'Audit sum'],
+        steps: [
+          { who: 'start', t: 'Alice has $10.00, Bob has $0.00.', s: ['$10.00', '$0.00', 'none'] },
+          { who: 'r1', t: 'Three transfers of $0.10 run using floating-point doubles (0.1 + 0.2 = 0.30000000000000004).', s: ['$9.70', '$0.30000000000000004', 'none'] },
+          { who: 'db', t: 'Balances are overwritten directly on the accounts table with no record of individual debits or credits.', s: ['$9.70', '$0.30000000000000004', 'none'] },
+          { who: 'end', tone: 'bad', t: 'Fractional rounding errors accumulate and there is no audit trail to verify where money came from.' }
+        ]
+      },
+      fix: {
+        badge: 'Fix: integer cents & double-entry',
+        title: 'Whole cents in a Long and paired debit/credit entries',
+        intro: 'All amounts are integer cents, and every transfer writes two immutable ledger_entries rows.',
+        state: ['Alice (cents)', 'Bob (cents)', 'Ledger sum'],
+        steps: [
+          { who: 'start', t: 'Alice has 1000 cents ($10.00), Bob has 0 cents.', s: ['1000', '0', '0'] },
+          { who: 'r1', t: 'Transfer 30 cents from Alice to Bob.', s: ['970', '30', '0'] },
+          { who: 'db', t: 'Insert debit entry (-30) for Alice and credit entry (+30) for Bob.', s: ['970', '30', '-30 + 30 = 0'] },
+          { who: 'end', tone: 'good', t: 'Exact integer math with zero rounding error, and every cent is accounted for in ledger_entries.' }
+        ]
+      }
     }
+  ];
 
-    function clearTimers() {
-      if (playTimer) { clearInterval(playTimer); playTimer = null; }
-      if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+  const WHO = { start: ['Setup', ''], r1: ['Request 1', 'r1'], r2: ['Request 2', 'r2'], db: ['Server', ''], end: ['Result', ''] };
+  const stepsEl = document.getElementById('steps'), stateEl = document.getElementById('state');
+  const backB = document.getElementById('back'), nextB = document.getElementById('next'), playB = document.getElementById('playBtn'), modeB = document.getElementById('modeToggle');
+  const progressBar = document.getElementById('progressBar'), caseBox = document.getElementById('caseBox');
+  const fixBanner = document.getElementById('fixBanner'), fixBannerTitle = document.getElementById('fixBannerTitle'), fixBannerCode = document.getElementById('fixBannerCode');
+  const caseBadge = document.getElementById('caseBadge');
+  const probRows = [...document.querySelectorAll('.prob-row')];
+
+  let curProb = 0, phase = 'problem', step = 0, playTimer = null, bannerTimer = null;
+
+  function activeCase() { return SCENARIOS[curProb][phase]; }
+
+  function clearTimers() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+    fixBanner.classList.remove('show');
+    playB.textContent = 'Play';
+  }
+
+  function showFixTransition(thenStartPlay) {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    const sc = SCENARIOS[curProb];
+    fixBannerTitle.textContent = sc.fixTitle;
+    fixBannerCode.textContent = sc.fixCode;
+    fixBanner.classList.add('show');
+    bannerTimer = setTimeout(() => {
       fixBanner.classList.remove('show');
-      playB.textContent = 'Play';
-    }
-
-    function showFixTransition(thenStartPlay) {
-      if (playTimer) { clearInterval(playTimer); playTimer = null; }
-      const sc = SCENARIOS[curProb];
-      fixBannerTitle.textContent = sc.fixTitle;
-      fixBannerCode.textContent = sc.fixCode;
-      fixBanner.classList.add('show');
-      bannerTimer = setTimeout(() => {
-        fixBanner.classList.remove('show');
-        phase = 'fix';
-        step = 0;
-        render();
-        if (thenStartPlay) startPlay();
-      }, 1450);
-    }
-
-    function startPlay() {
-      playB.textContent = 'Pause';
-      playTimer = setInterval(() => {
-        const c = activeCase();
-        if (step < c.steps.length - 1) {
-          step++;
-          render();
-        } else if (phase === 'problem') {
-          showFixTransition(true);
-        } else {
-          clearTimers();
-        }
-      }, 1450);
-    }
-
-    function selectProblem(idx, autoPlay) {
-      clearTimers();
-      curProb = idx;
-      phase = 'problem';
+      phase = 'fix';
       step = 0;
       render();
-      if (autoPlay) startPlay();
-    }
+      if (thenStartPlay) startPlay();
+    }, 1500);
+  }
 
-    probRows.forEach((row, idx) => {
-      row.onclick = () => {
-        selectProblem(idx, true);
-        document.getElementById('caseBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      };
-    });
-
-    probPills.forEach((pill, idx) => {
-      pill.onclick = () => selectProblem(idx, true);
-    });
-
-    modeB.onclick = () => {
-      clearTimers();
-      if (phase === 'problem') {
-        showFixTransition(true);
-      } else {
-        phase = 'problem';
-        step = 0;
-        render();
-        startPlay();
-      }
-    };
-
-    playB.onclick = () => {
-      if (playTimer || bannerTimer) {
-        clearTimers();
-      } else {
-        const c = activeCase();
-        if (step === c.steps.length - 1) {
-          if (phase === 'fix') phase = 'problem';
-          step = 0;
-          render();
-        }
-        startPlay();
-      }
-    };
-
-    function render() {
-      const c = activeCase();
-      probRows.forEach((r, i) => {
-        r.classList.toggle('active-row', i === curProb);
-        const btn = r.querySelector('.tbl-btn');
-        if (btn) btn.textContent = i === curProb ? (phase === 'problem' ? 'Playing problem' : 'Playing fix') : 'Watch demo';
-      });
-      probPills.forEach((p, i) => p.classList.toggle('active', i === curProb));
-
-      caseBox.classList.toggle('is-fix', phase === 'fix');
-      caseBadge.textContent = c.badge;
-      caseBadge.className = 'case-badge ' + (phase === 'problem' ? 'bad' : 'good');
-      document.getElementById('caseTitle').textContent = c.title;
-      document.getElementById('caseIntro').textContent = c.intro;
-      modeB.textContent = phase === 'problem' ? 'Skip to fix' : 'Replay problem';
-
-      stepsEl.innerHTML = c.steps.map((st, i) => {
-        const w = WHO[st.who];
-        return `<li class="step ${i === step ? 'cur' : ''} ${i > step ? 'hide' : ''} ${st.tone || ''}"><span class="who ${w[1]}">${w[0]}</span><p>${st.t}</p></li>`;
-      }).join('');
-
-      const now = c.steps[step].s || c.steps[step - 1].s;
-      const prev = step ? (c.steps[step - 1].s || now) : now;
-      const vals = c.steps[step].s || prev;
-      stateEl.innerHTML = c.state.map((l, k) => `<span class="chip">${l}<b class="${vals[k] !== prev[k] ? 'changed' : ''}">${vals[k]}</b></span>`).join('');
-      document.getElementById('stepCount').textContent = `${phase === 'problem' ? 'Problem' : 'Fix'} - Step ${step + 1} of ${c.steps.length}`;
-      progressBar.style.width = (((step + 1) / c.steps.length) * 100) + '%';
-      backB.disabled = step === 0 && phase === 'problem';
-      nextB.textContent = step === c.steps.length - 1 ? (phase === 'problem' ? 'Apply fix' : 'Next problem') : 'Next';
-    }
-
-    backB.onclick = () => {
-      clearTimers();
-      if (step > 0) {
-        step--;
-        render();
-      } else if (phase === 'fix') {
-        phase = 'problem';
-        step = SCENARIOS[curProb].problem.steps.length - 1;
-        render();
-      }
-    };
-
-    nextB.onclick = () => {
-      clearTimers();
+  function startPlay() {
+    playB.textContent = 'Pause';
+    playTimer = setInterval(() => {
       const c = activeCase();
       if (step < c.steps.length - 1) {
         step++;
         render();
       } else if (phase === 'problem') {
-        showFixTransition(false);
+        showFixTransition(true);
       } else {
-        curProb = (curProb + 1) % SCENARIOS.length;
-        phase = 'problem';
+        clearTimers();
+      }
+    }, 1500);
+  }
+
+  function selectProblem(idx, autoPlay) {
+    clearTimers();
+    curProb = idx;
+    phase = 'problem';
+    step = 0;
+    render();
+    if (autoPlay) startPlay();
+  }
+
+  probRows.forEach((row, idx) => {
+    row.onclick = () => {
+      selectProblem(idx, true);
+      document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+  });
+
+  modeB.onclick = () => {
+    clearTimers();
+    if (phase === 'problem') showFixTransition(true);
+    else { phase = 'problem'; step = 0; render(); startPlay(); }
+  };
+
+  playB.onclick = () => {
+    if (playTimer || bannerTimer) {
+      clearTimers();
+    } else {
+      const c = activeCase();
+      if (step === c.steps.length - 1) {
+        if (phase === 'fix') phase = 'problem';
         step = 0;
         render();
       }
-    };
+      startPlay();
+    }
+  };
 
-    render();
-  </script>
+  function render() {
+    const c = activeCase();
+    probRows.forEach((r, i) => {
+      r.classList.toggle('active-row', i === curProb);
+      const btn = r.querySelector('.tbl-btn');
+      if (btn) btn.textContent = i === curProb ? (phase === 'problem' ? 'Playing problem' : 'Playing fix') : 'Watch demo';
+    });
+    caseBox.classList.toggle('is-fix', phase === 'fix');
+    caseBadge.textContent = c.badge;
+    caseBadge.className = 'case-badge ' + (phase === 'problem' ? 'bad' : 'good');
+    document.getElementById('caseTitle').textContent = c.title;
+    document.getElementById('caseIntro').textContent = c.intro;
+    modeB.textContent = phase === 'problem' ? 'Skip to fix' : 'Replay problem';
+
+    stepsEl.innerHTML = c.steps.map((st, i) => {
+      const w = WHO[st.who];
+      return `<li class="step ${i === step ? 'cur' : ''} ${i > step ? 'hide' : ''} ${st.tone || ''}"><span class="who ${w[1]}">${w[0]}</span><p>${st.t}</p></li>`;
+    }).join('');
+    const now = c.steps[step].s || c.steps[step - 1].s, prev = step ? (c.steps[step - 1].s || now) : now;
+    const vals = c.steps[step].s || prev;
+    stateEl.innerHTML = c.state.map((l, k) => `<span class="chip">${l}<b class="${vals[k] !== prev[k] ? 'changed' : ''}">${vals[k]}</b></span>`).join('');
+    document.getElementById('stepCount').textContent = `${phase === 'problem' ? 'Problem' : 'Fix'} — Step ${step + 1} of ${c.steps.length}`;
+    progressBar.style.width = (((step + 1) / c.steps.length) * 100) + '%';
+    backB.disabled = step === 0 && phase === 'problem';
+    nextB.textContent = step === c.steps.length - 1 ? (phase === 'problem' ? 'Apply fix' : 'Next problem') : 'Next';
+  }
+
+  backB.onclick = () => {
+    clearTimers();
+    if (step > 0) { step--; render(); }
+    else if (phase === 'fix') { phase = 'problem'; step = SCENARIOS[curProb].problem.steps.length - 1; render(); }
+  };
+
+  nextB.onclick = () => {
+    clearTimers();
+    const c = activeCase();
+    if (step < c.steps.length - 1) {
+      step++;
+      render();
+    } else if (phase === 'problem') {
+      showFixTransition(false);
+    } else {
+      curProb = (curProb + 1) % SCENARIOS.length;
+      phase = 'problem';
+      step = 0;
+      render();
+    }
+  };
+
+  render();
+</script>
 </body>
 </html>
